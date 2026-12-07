@@ -7,38 +7,57 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:#0b0618;color:#fff;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;padding:18px 14px 40px}
-  h1{text-align:center;font-size:30px;letter-spacing:4px;margin:14px 0 4px;text-shadow:0 0 18px #ff5ec4,0 0 42px #7b5cff}
-  .sub{text-align:center;color:#c9b8ff;font-size:14px;margin-bottom:22px}
-  .zone{max-width:900px;margin:0 auto}
-  .zone h2{font-size:18px;margin:22px 0 10px;color:#ffd166}
-  .cabs{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
-  .cab{flex:0 0 150px;scroll-snap-align:start;border:2px dashed #7b5cff;border-radius:16px;padding:18px 10px;text-align:center;background:#1a1033;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:8px}
-  .cab .ico{font-size:40px}
-  .cab .nm{font-size:15px;font-weight:700}
-  .cab .st{font-size:12px;color:#9d8cff}
-  .note{text-align:center;color:#8f84b8;font-size:13px;margin-top:26px}
+  h1{text-align:center;font-size:30px;letter-spacing:4px;margin:14px 0 4px;text-shadow:0 0 18px #22d3ee,0 0 42px #2563eb}
+  .sub{text-align:center;color:#a5e8ff;font-size:14px;margin-bottom:22px}
+  .grid{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:120px;gap:12px}
+  .tile{border-radius:22px;background:#1a1033;border:2px solid #164e63;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:10px;text-align:center}
+  .tile .ico{font-size:34px}
+  .tile .nm{font-size:15px;font-weight:700}
+  .tile .st{font-size:12px;color:#67e8f9}
+  .big{grid-column:span 2;grid-row:span 2;background:linear-gradient(135deg,#0e7490,#2563eb)}
+  .big .ico{font-size:56px}
+  .big .nm{font-size:19px}
+  .wide{grid-column:span 2;background:linear-gradient(135deg,#065f46,#059669)}
+  .tall{grid-row:span 2;background:linear-gradient(135deg,#1e40af,#0ea5e9)}
+  .note{text-align:center;color:#5b8ba8;font-size:13px;margin-top:26px}
 </style>
 </head>
 <body>
+  <div id="splash" style="position:fixed;inset:0;background:#04121f;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;z-index:99;transition:opacity .5s">
+    <div style="font-size:64px">🕹️</div>
+    <div style="font-size:34px;font-weight:800;letter-spacing:6px;text-shadow:0 0 22px #22d3ee,0 0 50px #2563eb">街机厅 2.0</div>
+    <div style="color:#67e8f9;font-size:14px">正在开机…</div>
+  </div>
   <h1>🕹️ 街机厅 2.0</h1>
   <p class="sub">空壳先搭好，游戏一个一个往里加</p>
-  <div class="zone">
-    <h2>🎮 游戏机柜</h2>
-    <div class="cabs">
-      <div class="cab"><div class="ico">🕹️</div><div class="nm">机柜 1</div><div class="st">待上架</div></div>
-      <div class="cab"><div class="ico">🕹️</div><div class="nm">机柜 2</div><div class="st">待上架</div></div>
-      <div class="cab"><div class="ico">🕹️</div><div class="nm">机柜 3</div><div class="st">待上架</div></div>
-      <div class="cab"><div class="ico">🕹️</div><div class="nm">机柜 4</div><div class="st">待上架</div></div>
-      <div class="cab"><div class="ico">🕹️</div><div class="nm">机柜 5</div><div class="st">待上架</div></div>
-      <div class="cab"><div class="ico">🕹️</div><div class="nm">机柜 6</div><div class="st">待上架</div></div>
-    </div>
-    <h2>🏰 复杂游戏专区</h2>
-    <div class="cabs">
-      <div class="cab"><div class="ico">🏰</div><div class="nm">复杂游戏 1</div><div class="st">待上架</div></div>
-      <div class="cab"><div class="ico">🏰</div><div class="nm">复杂游戏 2</div><div class="st">待上架</div></div>
-      <div class="cab"><div class="ico">🏰</div><div class="nm">复杂游戏 3</div><div class="st">待上架</div></div>
-    </div>
+  <div class="grid">
+    <div class="tile big"><div class="ico">🎮</div><div class="nm">游戏机柜</div><div class="st">待上架</div></div>
+    <div class="tile"><div class="ico">🕹️</div><div class="nm">机柜 1</div><div class="st">待上架</div></div>
+    <div class="tile"><div class="ico">🕹️</div><div class="nm">机柜 2</div><div class="st">待上架</div></div>
+    <div class="tile tall"><div class="ico">🏰</div><div class="nm">复杂游戏</div><div class="st">待上架</div></div>
+    <div class="tile"><div class="ico">🕹️</div><div class="nm">机柜 3</div><div class="st">待上架</div></div>
+    <div class="tile wide"><div class="ico">⭐</div><div class="nm">最新游戏</div><div class="st">待上架</div></div>
+    <div class="tile"><div class="ico">🕹️</div><div class="nm">机柜 4</div><div class="st">待上架</div></div>
+    <div class="tile"><div class="ico">🏰</div><div class="nm">复杂 1</div><div class="st">待上架</div></div>
+    <div class="tile"><div class="ico">🏰</div><div class="nm">复杂 2</div><div class="st">待上架</div></div>
+    <div class="tile"><div class="ico">🕹️</div><div class="nm">机柜 5</div><div class="st">待上架</div></div>
   </div>
   <p class="note">街机厅 2.0 · 空壳版</p>
+<script>
+  // 开机界面 1 秒后淡出
+  setTimeout(function(){
+    var sp = document.getElementById('splash');
+    sp.style.opacity = '0';
+    setTimeout(function(){ sp.remove(); }, 550);
+  }, 1000);
+  // 每次进来，方块里头的游戏随机换位置
+  var grid = document.querySelector('.grid');
+  var tiles = Array.prototype.slice.call(grid.children);
+  for (var i = tiles.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = tiles[i]; tiles[i] = tiles[j]; tiles[j] = t;
+  }
+  tiles.forEach(function(t){ grid.appendChild(t); });
+</script>
 </body>
 </html>
