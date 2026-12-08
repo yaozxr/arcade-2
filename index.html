@@ -619,7 +619,7 @@
   </div>
   <h1>遥遥的游戏街机厅2.0</h1>
   <div class="grid">
-    <div class="tile c1 t1"><div class="top">TOP1</div><div class="plays">玩过 0 次</div></div>
+    <a class="tile c1 t1" href="/games/castle-card/"><div class="top">🏰 城堡卡牌攻防战</div><div class="plays" id="plays-castle-card">TOP1 · 玩过 0 次</div></a>
     <div class="tile c2 t2"><div class="top">TOP2</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c3 t3"><div class="top">TOP3</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c4 t4"><div class="top">TOP4</div><div class="plays">玩过 0 次</div></div>
@@ -658,6 +658,10 @@
     setTimeout(function(){ sp.remove(); }, 550);
   }, 1000);
   // 格子按游玩次数排：TOP1 最大，TOP2 第二大，TOP3 第三大
+  fetch('/api/plays').then(function(r){return r.json();}).then(function(d){
+    var n = (d.counts && d.counts['castle-card']) || 0;
+    document.getElementById('plays-castle-card').textContent = 'TOP1 · 玩过 ' + n + ' 次';
+  }).catch(function(){});
 </script>
 </body>
 </html>
