@@ -18,8 +18,10 @@
     background:var(--bg) radial-gradient(ellipse at 50% 0%,var(--glowA) 0%,var(--glowB) 45%,var(--bg) 100%);
     color:#fff;
     font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-    min-height:100vh;
-    padding:18px 14px 44px;
+    height:100dvh;
+    display:flex;
+    flex-direction:column;
+    padding:10px 12px 14px;
   }
   h1{
     text-align:center;
@@ -30,30 +32,26 @@
   }
   .sub{text-align:center;color:#ffd7f5;font-size:14px;margin-bottom:22px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .grid{
-    max-width:900px;
-    margin:0 auto;
+    flex:1;
+    width:100%;
     display:grid;
-    grid-template-columns:repeat(4,1fr);
-    grid-auto-rows:124px;
-    gap:18px 12px;
+    grid-template-columns:repeat(5,1fr);
+    grid-template-rows:repeat(3,1fr);
+    gap:12px;
   }
   .tile{
     position:relative;
     overflow:hidden;
-    border-radius:22px;
-    border:10px solid #1a1a1a;
-    outline:2px solid #d4af37;
-    outline-offset:-6px;
+    border-radius:18px;
     box-shadow:
       inset 0 2px 2px rgba(255,255,255,.40),
       inset 0 10px 20px rgba(255,255,255,.12),
       inset 0 -6px 12px rgba(0,0,0,.45),
       0 4px 0 rgba(0,0,0,.55),
       0 12px 20px rgba(0,0,0,.72);
-    background-color:#222;
     display:flex;
     flex-direction:column;
-    justify-content:center;
+    justify-content:flex-end;
     align-items:center;
     gap:6px;
     padding:10px 8px 8px;
@@ -134,19 +132,22 @@
       0 2px 0 rgba(0,0,0,.55),
       0 10px 18px rgba(0,0,0,.72);
   }
-  .c1{background:#1c1c22}
-  .c2{background:#1c1c22}
-  .c3{background:#1c1c22}
-  .c4{background:#1c1c22}
-  .c5{background:#1c1c22}
-  .c6{background:#1c1c22}
-  .c7{background:#1c1c22}
-  .c8{background:#1c1c22}
-  .c9{background:#1c1c22}
-  .c10{background:#1c1c22}
-  .f-black{border-color:#111;outline-color:#c9a227}
-  .f-white{border-color:#f5f0e6;outline-color:#b8860b}
-  .f-brown{border-color:#6b4423;outline-color:#d4af37}
+  .c1{background:linear-gradient(150deg,#ff8a8a,#ff3b5c)}
+  .c2{background:linear-gradient(150deg,#ffb3e2,#ff4fc3)}
+  .c3{background:linear-gradient(150deg,#ffd08a,#ff8a2a)}
+  .c4{background:linear-gradient(150deg,#8af5b0,#22c55e)}
+  .c5{background:linear-gradient(150deg,#d9f99d,#84cc16)}
+  .c6{background:linear-gradient(150deg,#8ae8ff,#22b8f0)}
+  .c7{background:linear-gradient(150deg,#c4b5fd,#8b5cf6)}
+  .c8{background:linear-gradient(150deg,#fef08a,#facc15)}
+  .c9{background:linear-gradient(150deg,#93c5fd,#3b82f6)}
+  .c10{background:linear-gradient(150deg,#f0abfc,#d946ef)}
+  .top{
+    font-size:15px;font-weight:800;letter-spacing:2px;color:#fff;
+    text-shadow:0 1px 0 rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.45);
+    padding-bottom:4px;
+  }
+  .big .top{font-size:24px}
   .note{text-align:center;color:#5b8ba8;font-size:13px;margin-top:30px}
 </style>
 </head>
@@ -157,16 +158,16 @@
   </div>
   <h1>遥遥的游戏街机厅2.0</h1>
   <div class="grid">
-    <div class="tile f-black c1 big"></div>
-    <div class="tile f-white c2"></div>
-    <div class="tile f-brown c3"></div>
-    <div class="tile f-black c4 tall"></div>
-    <div class="tile f-white c5"></div>
-    <div class="tile f-brown c6 wide"></div>
-    <div class="tile f-black c7"></div>
-    <div class="tile f-white c8"></div>
-    <div class="tile f-brown c9"></div>
-    <div class="tile f-black c10"></div>
+    <div class="tile c1 big"><div class="top">TOP1</div></div>
+    <div class="tile c2 wide"><div class="top">TOP2</div></div>
+    <div class="tile c3 tall"><div class="top">TOP3</div></div>
+    <div class="tile c4"><div class="top">TOP4</div></div>
+    <div class="tile c5"><div class="top">TOP5</div></div>
+    <div class="tile c6"><div class="top">TOP6</div></div>
+    <div class="tile c7"><div class="top">TOP7</div></div>
+    <div class="tile c8"><div class="top">TOP8</div></div>
+    <div class="tile c9"><div class="top">TOP9</div></div>
+    <div class="tile c10"><div class="top">TOP10</div></div>
   </div>
   <div id="skins" style="position:fixed;right:12px;bottom:12px;display:flex;gap:8px;z-index:50">
     <button data-t="neon" title="霓虹街机" style="width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#ff2bd6 50%,#27f3ff 50%);cursor:pointer">🎨</button>
@@ -194,14 +195,7 @@
     sp.style.opacity = '0';
     setTimeout(function(){ sp.remove(); }, 550);
   }, 1000);
-  // 每次进来，方块里头的游戏随机换位置
-  var grid = document.querySelector('.grid');
-  var tiles = Array.prototype.slice.call(grid.children);
-  for (var i = tiles.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = tiles[i]; tiles[i] = tiles[j]; tiles[j] = t;
-  }
-  tiles.forEach(function(t){ grid.appendChild(t); });
+  // 格子按游玩次数排：TOP1 最大，TOP2 第二大，TOP3 第三大
 </script>
 </body>
 </html>
