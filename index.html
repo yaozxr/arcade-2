@@ -35,9 +35,32 @@
     flex:1;
     width:100%;
     display:grid;
-    grid-template-columns:repeat(5,1fr);
-    grid-template-rows:repeat(3,1fr);
-    gap:12px;
+    grid-template-columns:repeat(36,1fr);
+    grid-template-rows:repeat(22,1fr);
+    gap:10px;
+  }
+  .t1{grid-column:1/12;grid-row:1/16}
+  .t2{grid-column:28/37;grid-row:1/15}
+  .t3{grid-column:18/29;grid-row:15/23}
+  .t4{grid-column:18/28;grid-row:7/15}
+  .t5{grid-column:1/11;grid-row:16/23}
+  .t6{grid-column:29/37;grid-row:15/23}
+  .t7{grid-column:18/28;grid-row:1/7}
+  .t8{grid-column:12/18;grid-row:7/16}
+  .t9{grid-column:11/18;grid-row:16/23}
+  .t10{grid-column:12/18;grid-row:1/7}
+  @media (orientation:portrait){
+    .grid{grid-template-columns:repeat(24,1fr);grid-template-rows:repeat(34,1fr)}
+    .t1{grid-column:1/17;grid-row:1/12}
+    .t2{grid-column:1/11;grid-row:19/35}
+    .t3{grid-column:17/25;grid-row:1/12}
+    .t4{grid-column:18/25;grid-row:19/30}
+    .t5{grid-column:11/18;grid-row:19/29}
+    .t6{grid-column:8/17;grid-row:12/19}
+    .t7{grid-column:17/25;grid-row:12/19}
+    .t8{grid-column:1/8;grid-row:12/19}
+    .t9{grid-column:11/18;grid-row:29/35}
+    .t10{grid-column:18/25;grid-row:30/35}
   }
   .tile{
     position:relative;
@@ -149,13 +172,13 @@
     text-shadow:0 1px 0 rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.45);
     padding-bottom:4px;
   }
-  .big .top{font-size:24px}
+  .t1 .top{font-size:24px}
   .plays{
     font-size:12px;font-weight:600;color:rgba(255,255,255,.92);
     text-shadow:0 1px 0 rgba(0,0,0,.35),0 2px 5px rgba(0,0,0,.45);
     padding-bottom:8px;
   }
-  .big .plays{font-size:15px}
+  .t1 .plays{font-size:15px}
   .note{text-align:center;color:#5b8ba8;font-size:13px;margin-top:30px}
 </style>
 </head>
@@ -166,16 +189,16 @@
   </div>
   <h1>遥遥的游戏街机厅2.0</h1>
   <div class="grid">
-    <div class="tile c1 big"><div class="top">TOP1</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c2 wide"><div class="top">TOP2</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c3 tall"><div class="top">TOP3</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c4"><div class="top">TOP4</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c5"><div class="top">TOP5</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c6"><div class="top">TOP6</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c7"><div class="top">TOP7</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c8"><div class="top">TOP8</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c9"><div class="top">TOP9</div><div class="plays">玩过 0 次</div></div>
-    <div class="tile c10"><div class="top">TOP10</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c1 t1"><div class="top">TOP1</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c2 t2"><div class="top">TOP2</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c3 t3"><div class="top">TOP3</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c4 t4"><div class="top">TOP4</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c5 t5"><div class="top">TOP5</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c6 t6"><div class="top">TOP6</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c7 t7"><div class="top">TOP7</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c8 t8"><div class="top">TOP8</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c9 t9"><div class="top">TOP9</div><div class="plays">玩过 0 次</div></div>
+    <div class="tile c10 t10"><div class="top">TOP10</div><div class="plays">玩过 0 次</div></div>
   </div>
   <div id="skins" style="position:fixed;right:12px;bottom:12px;display:flex;gap:8px;z-index:50">
     <button data-t="neon" title="霓虹街机" style="width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#ff2bd6 50%,#27f3ff 50%);cursor:pointer">🎨</button>
