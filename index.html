@@ -272,6 +272,7 @@
   .c10{--c:#d946ef;--c-hi:#f3b0ff;--c-dk:#6a1278;--rgb:217,70,239}
   .c11{--c:#2dd4bf;--c-hi:#99f6e4;--c-dk:#115e59;--rgb:45,212,191}
   a.tile{text-decoration:none}
+  .tile img.cover{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);max-width:88%;max-height:72%;object-fit:contain;z-index:1;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
   /* 大号主框内边距与旗舰框光效微调 */
   .t1.tile{
     gap:7px;
@@ -619,7 +620,7 @@
   </div>
   <h1>遥遥的游戏街机厅2.0</h1>
   <div class="grid">
-    <a class="tile c1 t1" href="/games/castle-card/"><div class="top">🏰 城堡卡牌攻防战</div><div class="plays" id="plays-castle-card">TOP1 · 玩过 0 次</div></a>
+    <a class="tile c1 t1" href="/games/castle-card/"><img class="cover" src="/games/castle-card/img/cover.png" alt="城堡卡牌攻防战"><div class="top">🏰 城堡卡牌攻防战</div><div class="plays" id="plays-castle-card">TOP1 · 玩过 0 次</div></a>
     <div class="tile c2 t2"><div class="top">TOP2</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c3 t3"><div class="top">TOP3</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c4 t4"><div class="top">TOP4</div><div class="plays">玩过 0 次</div></div>
