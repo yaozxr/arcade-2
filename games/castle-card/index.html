@@ -206,7 +206,7 @@ function other(side){ return side==='blue' ? 'red' : 'blue'; }
 function sideName(side){ return side==='blue' ? '🔵 蓝方' : '🔴 红方'; }
 /* ---------- 3D 场景 ---------- */
 var scene, camera, renderer, raycaster, tileMeshes = {}, propGroup, pieceGroup, hlGroup, fxGroup;
-var texLoader = null, heroTex = {};
+var texLoader = null, heroTex = {}, propTex = {};
 var camTarget = new THREE.Vector3(0,0,0), camDist = 15.5, camPitch = 0.92;
 function wx(x){ return x - (N-1)/2; }
 function wz(y){ return y - (N-1)/2; }
@@ -238,6 +238,10 @@ function initScene(){
   ROSTER.forEach(function(t){
     heroTex[t] = texLoader.load('img/hero-' + t + '.png');
     heroTex[t].colorSpace = THREE.SRGBColorSpace;
+  });
+  ['house','forest','hill','wall','swamp','base-blue','base-red','fire'].forEach(function(t){
+    propTex[t] = texLoader.load('img/prop-' + t + '.png');
+    propTex[t].colorSpace = THREE.SRGBColorSpace;
   });
   // 木质棋盘底座
   var base = new THREE.Mesh(new THREE.BoxGeometry(N+0.9, 0.55, N+0.9),
@@ -284,55 +288,33 @@ function buildBoard(){
   refreshFire();
 }
 function mat(c){ return new THREE.MeshStandardMaterial({color:c, roughness:0.8}); }
+function propSprite(name, height){
+  var tex = propTex[name];
+  var img = tex && tex.image;
+  var aspect = img ? img.width/img.height : 1;
+  var spr = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, alphaTest:0.08}));
+  spr.scale.set(height*aspect, height, 1);
+  spr.center.set(0.5, 0);
+  return spr;
+}
 function addProp(t, x, y){
   var g = new THREE.Group();
-  g.position.set(wx(x), 0, wz(y));
-  if (t==='forest'){
-    [[-0.2,-0.15,0.85],[0.22,0.1,1.05],[0,0.28,0.7]].forEach(function(p){
-      var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,0.3,6), mat(0x7a4a21));
-      trunk.position.set(p[0],0.2,p[1]); trunk.castShadow = true; g.add(trunk);
-      var crown = new THREE.Mesh(new THREE.ConeGeometry(0.3*p[2],0.75*p[2],8), mat(0x2e7d32));
-      crown.position.set(p[0],0.65*p[2],p[1]); crown.castShadow = true; g.add(crown);
-    });
-  } else if (t==='house'){
-    var body = new THREE.Mesh(new THREE.BoxGeometry(0.78,0.62,0.78), mat(0xf3e5c8));
-    body.position.y = 0.37; body.castShadow = true; body.receiveShadow = true; g.add(body);
-    var roof = new THREE.Mesh(new THREE.ConeGeometry(0.72,0.5,4), mat(0xb5502e));
-    roof.position.y = 0.93; roof.rotation.y = Math.PI/4; roof.castShadow = true; g.add(roof);
-    var door = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.34,0.04), mat(0x7a4a21));
-    door.position.set(0,0.24,0.4); g.add(door);
-    var win = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.04), mat(0xffe9a8));
-    win.position.set(-0.22,0.48,0.4); g.add(win);
-    var win2 = win.clone(); win2.position.x = 0.22; g.add(win2);
-  } else if (t==='hill'){
-    var cap = new THREE.Mesh(new THREE.ConeGeometry(0.34,0.3,7), mat(0xffffff));
-    cap.position.y = 0.42; cap.castShadow = true; g.add(cap);
-  } else if (t==='wall'){
-    var hp = state.wallHp[x+','+y] || 0;
-    if (hp > 0){
-      var wall = new THREE.Mesh(new THREE.BoxGeometry(0.96,0.85,0.5), mat(0x8d939e));
-      wall.position.y = 0.48; wall.castShadow = true; wall.receiveShadow = true; g.add(wall);
-      [-0.32,0,0.32].forEach(function(dx){
-        var merlon = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.22,0.5), mat(0x7c828d));
-        merlon.position.set(dx,1.0,0); merlon.castShadow = true; g.add(merlon);
-      });
-    }
-  } else if (t==='base'){
-    var side = (y === 0) ? 'red' : 'blue';
-    var tower = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.4,1.15,10), mat(0xe8dcc0));
-    tower.position.y = 0.62; tower.castShadow = true; g.add(tower);
-    var cone = new THREE.Mesh(new THREE.ConeGeometry(0.48,0.55,10), mat(side==='blue'?0x2563eb:0xdc2626));
-    cone.position.y = 1.47; cone.castShadow = true; g.add(cone);
-    var flag = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.2,0.03), mat(side==='blue'?0x3b82f6:0xef4444));
-    flag.position.set(0.18,1.78,0); g.add(flag);
-    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.5,6), mat(0x7a4a21));
-    pole.position.y = 1.72; g.add(pole);
-  } else if (t==='swamp'){
-    for (var i=0;i<5;i++){
-      var bub = new THREE.Mesh(new THREE.SphereGeometry(0.07+Math.random()*0.05,8,6), mat(0x7a9a4e));
-      bub.position.set((Math.random()-0.5)*0.7, 0.1, (Math.random()-0.5)*0.7);
-      g.add(bub);
-    }
+  g.position.set(wx(x), 0.02, wz(y));
+  var heights = {house:1.28, forest:1.34, hill:0.82, wall:0.98, swamp:0.72, base:1.78};
+  if (t==='base'){
+    var side = (y===0) ? 'red' : 'blue';
+    var spr = propSprite('base-'+side, heights.base);
+    spr.position.y = 0.02;
+    g.add(spr);
+  } else if (heights[t] && !(t==='wall' && (state.wallHp[x+','+y]||0)<=0)){
+    var spr2 = propSprite(t, heights[t]);
+    spr2.position.y = 0.02;
+    g.add(spr2);
+    // 影子
+    var sh = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20),
+      new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.22}));
+    sh.rotation.x = -Math.PI/2; sh.position.y = 0.045;
+    g.add(sh);
   }
   g.userData = {x:x, y:y, prop:true};
   propGroup.add(g);
@@ -428,13 +410,10 @@ function refreshFlame(p){
   }
 }
 function makeFlame(scale){
+  var spr = propSprite('fire', 1.05*scale);
+  spr.center.set(0.5, 0.12);
   var g = new THREE.Group();
-  [[0xff6a00,0.5,0],[0xffa726,0.36,0.12],[0xffe14a,0.22,0.24]].forEach(function(c){
-    var cone = new THREE.Mesh(new THREE.ConeGeometry(c[1]*scale, c[1]*2.1*scale, 8),
-      new THREE.MeshBasicMaterial({color:c[0], transparent:true, opacity:0.85}));
-    cone.position.y = c[2]*scale + c[1]*scale;
-    g.add(cone);
-  });
+  g.add(spr);
   g.userData.flame = true;
   return g;
 }
