@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>留言板 · 遥遥的游戏街机厅2.0</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#07030f radial-gradient(ellipse at 50% 0%,rgba(255,43,214,.28) 0%,rgba(39,243,255,.18) 45%,#07030f 100%);
+    color:#fff;min-height:100dvh;
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding:16px 14px 40px;
+  }
+  .wrap{max-width:640px;margin:0 auto}
+  .back{display:inline-block;color:#27f3ff;text-decoration:none;font-size:15px;font-weight:700;margin-bottom:10px;text-shadow:0 0 10px rgba(39,243,255,.7)}
+  h1{text-align:center;font-size:28px;letter-spacing:4px;margin:6px 0 18px;
+     text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 18px #ff2bd6,0 0 42px #27f3ff}
+  .card{
+    background:rgba(10,6,24,.72);border:2px solid #2dd4bf;border-radius:16px;
+    box-shadow:0 0 16px rgba(45,212,191,.45),inset 0 0 18px rgba(45,212,191,.15);
+    padding:14px;margin-bottom:18px;
+  }
+  .card input,.card textarea{
+    width:100%;background:#000;color:#fff;border:1px solid rgba(45,212,191,.6);
+    border-radius:10px;padding:10px 12px;font-size:16px;margin-bottom:10px;outline:none;
+    font-family:inherit;
+  }
+  .card textarea{resize:none;height:64px}
+  .card button{
+    width:100%;padding:12px;border:none;border-radius:12px;cursor:pointer;
+    background:linear-gradient(150deg,#5eead4,#14b8a6);color:#04211c;
+    font-size:17px;font-weight:800;letter-spacing:2px;
+    box-shadow:0 4px 0 #0f766e,0 0 16px rgba(45,212,191,.6);
+  }
+  .card button:active{transform:translateY(3px);box-shadow:0 1px 0 #0f766e}
+  .tip{text-align:center;color:#ffd7f5;font-size:14px;min-height:20px;margin-top:10px}
+  .msg{
+    background:rgba(10,6,24,.72);border:1.5px solid rgba(255,43,214,.55);border-radius:14px;
+    box-shadow:0 0 12px rgba(255,43,214,.30);
+    padding:12px 14px;margin-bottom:12px;
+  }
+  .msg .who{font-weight:800;color:#27f3ff;font-size:15px}
+  .msg .when{color:#9db4c8;font-size:12px;margin-left:8px}
+  .msg .txt{margin-top:6px;font-size:16px;line-height:1.5;word-break:break-word}
+  .empty{text-align:center;color:#9db4c8;padding:30px 0;font-size:15px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="/">← 回主页</a>
+    <h1>💬 留言板</h1>
+    <div class="card">
+      <input id="name" maxlength="12" placeholder="你的名字（最多12个字）">
+      <textarea id="text" maxlength="40" placeholder="写点什么吧（最多40个字）"></textarea>
+      <button id="send">发留言</button>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div id="list"><div class="empty">正在加载留言…</div></div>
+  </div>
+<script>
+  var listEl = document.getElementById('list');
+  var tipEl = document.getElementById('tip');
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function when(ts){
+    var d = new Date(ts), now = new Date();
+    var sameDay = d.toDateString() === now.toDateString();
+    var hh = String(d.getHours()).padStart(2,'0'), mm = String(d.getMinutes()).padStart(2,'0');
+    return sameDay ? ('今天 ' + hh + ':' + mm) : ((d.getMonth()+1) + '月' + d.getDate() + '日 ' + hh + ':' + mm);
+  }
+  function load(){
+    fetch('/api/messages?limit=50').then(function(r){return r.json();}).then(function(data){
+      var msgs = (data && data.messages) || [];
+      if (!msgs.length){ listEl.innerHTML = '<div class="empty">还没有留言，来写第一条吧！</div>'; return; }
+      listEl.innerHTML = msgs.map(function(m){
+        return '<div class="msg"><span class="who">' + esc(m.name) + '</span><span class="when">' + when(m.ts) + '</span><div class="txt">' + esc(m.text) + '</div></div>';
+      }).join('');
+    }).catch(function(){
+      listEl.innerHTML = '<div class="empty">留言加载失败，关掉重进试试。</div>';
+    });
+  }
+  document.getElementById('name').value = localStorage.getItem('arcade2-msg-name') || '';
+  document.getElementById('send').onclick = function(){
+    var name = document.getElementById('name').value.trim();
+    var text = document.getElementById('text').value.trim();
+    if (!name){ tipEl.textContent = '先写你的名字哦'; return; }
+    if (!text){ tipEl.textContent = '留言不能为空哦'; return; }
+    tipEl.textContent = '发送中…';
+    fetch('/api/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name:name, text:text})
+    }).then(function(r){return r.json();}).then(function(data){
+      if (data && data.ok){
+        localStorage.setItem('arcade2-msg-name', name);
+        document.getElementById('text').value = '';
+        tipEl.textContent = '发好啦 ✓';
+        load();
+      } else {
+        tipEl.textContent = (data && data.error) || '发送失败，再试一次';
+      }
+    }).catch(function(){ tipEl.textContent = '发送失败，再试一次'; });
+  };
+  load();
+</script>
+</body>
+</html>
