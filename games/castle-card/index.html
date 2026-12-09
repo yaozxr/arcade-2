@@ -175,26 +175,31 @@ function buildMap(mapId){
   var t = [];
   for (var y=0;y<N;y++){ t.push([]); for (var x=0;x<N;x++) t[y].push('grass'); }
   function put(list, type){ list.forEach(function(p){ t[p[1]][p[0]] = type; }); }
+  state.houseAnchors = {};
+  function houses(list){ list.forEach(function(p){
+    for (var dy=0;dy<2;dy++) for (var dx=0;dx<2;dx++) t[p[1]+dy][p[0]+dx] = 'house';
+    state.houseAnchors[p[0]+','+p[1]] = true;
+  }); }
   if (mapId==='river'){
     for (var x=0;x<N;x++){ t[7][x]='river'; t[8][x]='river'; }
     put([[3,7],[3,8],[11,7],[11,8],[7,7],[7,8]], 'bridge');
     put([[1,2],[13,2],[1,12],[13,12],[5,4],[9,10],[2,5],[12,9]], 'forest');
-    put([[4,4],[10,10],[10,4],[4,10]], 'house');
+    houses([[3,3],[10,10],[10,3],[3,10]]);
     put([[0,10],[14,4],[6,11],[8,3]], 'hill');
     put([[6,10],[8,4]], 'wall');
   } else if (mapId==='mountain'){
     put([[2,2],[12,2],[2,12],[12,12],[6,6],[8,8],[0,7],[14,7],[6,11],[8,3],[4,8],[10,6],[7,5],[7,9]], 'hill');
     put([[1,8],[13,6],[5,10],[9,4],[3,5],[11,9]], 'forest');
-    put([[6,4],[8,10]], 'house');
+    houses([[6,3],[8,10]]);
     put([[5,7],[9,7]], 'wall');
   } else if (mapId==='desert'){
     put([[2,4],[3,4],[11,10],[12,10],[6,8],[8,6],[1,9],[13,5],[4,9],[10,5],[5,5],[9,9],[3,7],[11,7]], 'desert');
     put([[7,7],[6,7],[8,7]], 'swamp');
-    put([[2,11],[12,3]], 'house');
+    houses([[2,11],[11,2]]);
     put([[1,2],[13,12],[5,12],[9,2]], 'forest');
     put([[5,8],[9,6]], 'wall');
   } else {
-    put([[3,4],[11,4],[3,10],[11,10],[6,6],[8,8]], 'house');
+    houses([[2,3],[11,3],[2,10],[11,10],[6,6]]);
     put([[1,2],[13,2],[1,12],[13,12],[4,8],[10,6],[6,11],[8,3],[2,7],[12,7]], 'forest');
     put([[0,6],[14,8],[6,12],[8,2]], 'hill');
     put([[5,7],[9,7]], 'wall');
@@ -577,7 +582,10 @@ function addProp(t, x, y){
       g.add(fl);
     }
   } else if (t==='house'){
-    // 两层半小木屋：原木墙、瓦片屋顶、石地基、门廊、烟囱
+    if (!state.houseAnchors[x+','+y]){ g.userData = {x:x,y:y,prop:true}; propGroup.add(g); return; }
+    g.position.set(wx(x)+0.5, 0, wz(y)+0.5);
+    g.scale.setScalar(1.62);
+    // 两层半小木屋：原木墙、瓦片屋顶、石地基、门廊、烟囱（占四个格）
     var found = new THREE.Mesh(new THREE.BoxGeometry(0.92,0.16,0.92), texMat(stoneTex(),1.4,0.5));
     found.position.y = 0.08; found.castShadow = found.receiveShadow = true; g.add(found);
     var floor1 = new THREE.Mesh(new THREE.BoxGeometry(0.86,0.52,0.86), texMat(logTex(),1.6,1.1));
@@ -593,7 +601,7 @@ function addProp(t, x, y){
     var roof = new THREE.Mesh(new THREE.ConeGeometry(0.74,0.58,4), texMat(shingleTex(),2.2,1.4));
     roof.position.y = 1.42; roof.rotation.y = Math.PI/4; roof.castShadow = true; g.add(roof);
     box(0.14,0.4,0.14,0x9a8a7a,0.24,1.5,-0.18,g); // 烟囱
-    smokeSources.push(new THREE.Vector3(wx(x)+0.24, 1.78, wz(y)-0.18));
+    smokeSources.push(new THREE.Vector3(wx(x)+0.5+0.39, 2.85, wz(y)+0.5-0.29));
     var eaveShadow = new THREE.Mesh(new THREE.BoxGeometry(0.94,0.05,0.94),
       new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.22}));
     eaveShadow.position.y = 1.1; g.add(eaveShadow);
@@ -768,7 +776,7 @@ function makePieceMesh(p){
   return makePerson(p);
 }
 function liftY(p){
-  return terrainAt(p.x,p.y)==='house' ? 1.62 : (terrainAt(p.x,p.y)==='hill' ? 0.62 : 0);
+  return terrainAt(p.x,p.y)==='house' ? 2.45 : (terrainAt(p.x,p.y)==='hill' ? 0.62 : 0);
 }
 function positionPiece(p, instant){
   if (!p.mesh) return;
@@ -837,7 +845,7 @@ function refreshFire(){
     var parts = k.split(','), x = +parts[0], y = +parts[1];
     var f = makeFlame(1.15);
     f.userData.fireTile = true;
-    f.position.set(wx(x), terrainAt(x,y)==='house'?0.85:0, wz(y));
+    f.position.set(wx(x), terrainAt(x,y)==='house'?1.5:0, wz(y));
     fxGroup.add(f);
   });
 }
@@ -1456,20 +1464,32 @@ async function ignite(x, y){
   }
 }
 async function explodeHouse(x, y){
-  var p = pieceAt(x,y);
-  state.terrain[y][x] = 'grass';
-  burstFx(new THREE.Vector3(wx(x),0.8,wz(y)), 0xff6a00, 30);
+  var anchor = null;
+  Object.keys(state.houseAnchors).forEach(function(k){
+    var p = k.split(','), ax=+p[0], ay=+p[1];
+    if (x>=ax && x<ax+2 && y>=ay && y<ay+2) anchor = {x:ax, y:ay};
+  });
+  var tiles = anchor ? [[anchor.x,anchor.y],[anchor.x+1,anchor.y],[anchor.x,anchor.y+1],[anchor.x+1,anchor.y+1]] : [[x,y]];
+  var fallers = [];
+  tiles.forEach(function(t2){
+    state.terrain[t2[1]][t2[0]] = 'grass';
+    delete state.fire[t2[0]+','+t2[1]];
+    var p = pieceAt(t2[0],t2[1]);
+    if (p && p.onRoof) fallers.push(p);
+  });
+  if (anchor) delete state.houseAnchors[anchor.x+','+anchor.y];
+  burstFx(new THREE.Vector3(wx(x),1.2,wz(y)), 0xff6a00, 36);
   beep(90,0.5,'square');
   logMsg('💥 小屋烧炸了！');
-  buildBoard(); refreshPieces();
-  if (p && p.onRoof){
-    p.onRoof = false; positionPiece(p);
-    p.hp -= 2; updateHpBar(p);
-    floatText(pieceWorldPos(p), '摔下来 -2', '#ff5a5a');
-    if (p.hp<=0) await killPiece(p, null);
+  buildBoard(); refreshPieces(); refreshFire();
+  for (var i=0;i<fallers.length;i++){
+    var fp = fallers[i];
+    fp.onRoof = false; positionPiece(fp, true);
+    fp.hp -= 2; updateHpBar(fp);
+    floatText(pieceWorldPos(fp), '摔下来 -2', '#ff5a5a');
+    if (fp.hp<=0) await killPiece(fp, null);
   }
 }
-/* ---------- 技能 ---------- */
 function abilityList(p){
   var out = [];
   if (p.type==='enlarger') out.push({id:'enlarge', name:'🔮 放大队友', cd:p.cd.enlarge||0});
