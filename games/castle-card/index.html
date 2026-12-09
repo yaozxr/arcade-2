@@ -237,7 +237,7 @@ function sideName(side){ return side==='blue' ? '🔵 蓝方' : '🔴 红方'; }
 /* ---------- 3D 场景：真3D村落，没有格子线，没有外框 ---------- */
 var scene, camera, renderer, raycaster, propGroup, pieceGroup, hlGroup, fxGroup, groundMesh;
 var sunLight, hemiLight, starPoints, nightMode = false, heroTex = {}, smokeSources = [], smokePuffs = [];
-var camTarget = new THREE.Vector3(0,0,0), camDist = 15.5, camPitch = 0.92;
+var camTarget = new THREE.Vector3(0,0,0), camDist = 15.5, camPitch = 0.8;
 function wx(x){ return x - (N-1)/2; }
 function wz(y){ return y - (N-1)/2; }
 function initScene(){
@@ -308,9 +308,9 @@ function setNight(on){
 }
 function updateCamera(){
   var aspect = innerWidth/innerHeight;
-  camDist = aspect < 0.8 ? 27 : (aspect < 1.2 ? 23 : 20);
+  camDist = aspect < 0.8 ? 28 : (aspect < 1.2 ? 24 : 21);
   camera.position.set(camTarget.x, Math.sin(camPitch)*camDist, camTarget.z + Math.cos(camPitch)*camDist);
-  camera.lookAt(camTarget.x, 0, camTarget.z + 0.7);
+  camera.lookAt(camTarget.x, 0, camTarget.z + 1.1);
 }
 function mat(c, rough){ return new THREE.MeshStandardMaterial({color:c, roughness:rough===undefined?0.85:rough}); }
 /* 地面：一整块画出来的土地，没有格子线，棋盘边和外面连成一片 */
@@ -418,8 +418,8 @@ function buildScenery(){
   // 远山一圈
   for (var i=0;i<16;i++){
     var ang = i/16*Math.PI*2 + Math.random()*0.2;
-    var rad = 42 + Math.random()*16;
-    var mh = 7 + Math.random()*7;
+    var rad = 30 + Math.random()*12;
+    var mh = 8 + Math.random()*8;
     var mountain = new THREE.Mesh(new THREE.ConeGeometry(9+Math.random()*6, mh, 7),
       mat(nightMode?0x2a3a5e:0x6a86a8, 1));
     mountain.position.set(Math.cos(ang)*rad, mh/2-0.4, Math.sin(ang)*rad);
@@ -651,6 +651,7 @@ function addProp(t, x, y){
       box(1.02,0.12,0.58,0x6e747e,0,0.06,0,g);
     }
   } else if (t==='base'){
+    g.scale.setScalar(0.82);
     var side = (y===0) ? 'red' : 'blue';
     var tower = new THREE.Mesh(new THREE.CylinderGeometry(0.37,0.46,1.35,14), texMat(stoneTex(),2.4,1.8));
     tower.position.y = 0.68; tower.castShadow = tower.receiveShadow = true; g.add(tower);
@@ -720,12 +721,12 @@ function makePerson(p){
   var ring = new THREE.Mesh(new THREE.RingGeometry(0.36,0.47,28),
     new THREE.MeshBasicMaterial({color:sideCol, transparent:true, opacity:0.9, side:THREE.DoubleSide}));
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.045; g.add(ring);
-  var hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.72,0.11),
+  var hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.09),
     new THREE.MeshBasicMaterial({color:0x222222, transparent:true, opacity:0.65, depthTest:false}));
-  hpBg.position.y = height+0.22; hpBg.renderOrder = 10; g.add(hpBg);
-  var hpFg = new THREE.Mesh(new THREE.PlaneGeometry(0.68,0.075),
+  hpBg.position.y = height+0.3; hpBg.renderOrder = 10; g.add(hpBg);
+  var hpFg = new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.06),
     new THREE.MeshBasicMaterial({color:0x4ade80, depthTest:false}));
-  hpFg.position.set(0,height+0.22,0.001); hpFg.renderOrder = 11; g.add(hpFg);
+  hpFg.position.set(0,height+0.3,0.001); hpFg.renderOrder = 11; g.add(hpFg);
   g.userData = {pieceId:p.id};
   p.mesh = g; p.body = spr; p.baseHeight = height;
   p.parts = {hpFg:hpFg, hpBg:hpBg, ring:ring};
@@ -749,10 +750,10 @@ function makeSiegeMesh(p){
   var ring = new THREE.Mesh(new THREE.RingGeometry(0.4,0.5,28),
     new THREE.MeshBasicMaterial({color:sideCol, transparent:true, opacity:0.85, side:THREE.DoubleSide}));
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.04; g.add(ring);
-  var hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.72,0.11),
+  var hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.09),
     new THREE.MeshBasicMaterial({color:0x222222, transparent:true, opacity:0.65, depthTest:false}));
   hpBg.position.y = 1.35; hpBg.renderOrder = 10; g.add(hpBg);
-  var hpFg = new THREE.Mesh(new THREE.PlaneGeometry(0.68,0.075),
+  var hpFg = new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.06),
     new THREE.MeshBasicMaterial({color:0x4ade80, depthTest:false}));
   hpFg.position.set(0,1.35,0.001); hpFg.renderOrder = 11; g.add(hpFg);
   g.userData = {pieceId:p.id};
@@ -779,7 +780,7 @@ function updateHpBar(p){
   if (!p.parts || !p.parts.hpFg) return;
   var ratio = Math.max(0, p.hp/p.maxHp);
   p.parts.hpFg.scale.x = ratio;
-  p.parts.hpFg.position.x = -0.34*(1-ratio);
+  p.parts.hpFg.position.x = -0.26*(1-ratio);
   p.parts.hpFg.material.color.set(ratio>0.5 ? 0x4ade80 : (ratio>0.25 ? 0xfacc15 : 0xef4444));
 }
 function refreshPieces(){
