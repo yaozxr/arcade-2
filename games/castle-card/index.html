@@ -29,7 +29,7 @@
     padding:8px 12px;font-size:13px;line-height:1.55;color:#ffe9a8;pointer-events:none;
   }
   #info{
-    position:fixed;right:10px;bottom:118px;z-index:15;width:210px;display:none;
+    position:fixed;right:10px;bottom:216px;z-index:15;width:210px;display:none;
     background:rgba(10,6,24,.85);border:1.5px solid rgba(255,225,74,.65);border-radius:14px;
     padding:10px 12px;font-size:13px;line-height:1.6;box-shadow:0 0 14px rgba(255,225,74,.3);
   }
@@ -1710,7 +1710,7 @@ function renderHand(){
   var hand = document.getElementById('hand');
   hand.innerHTML = '';
   var mine = state.mode==='ai' ? 'blue' : state.turn;
-  var showCards = !(state.mode==='ai' && state.turn==='red');
+  var showCards = true;
   if (showCards){
     state.hands[mine].forEach(function(card, i){
       var d = CARDS[card];
@@ -1738,7 +1738,7 @@ function showInfo(p){
   var hearts = '';
   for (var hi=0;hi<p.maxHp;hi++) hearts += hi<p.hp ? '❤️' : '🖤';
   el.innerHTML = '<div style="display:flex;gap:10px;align-items:center">' +
-    '<img src="img/hero-'+p.type+'.png" style="width:56px;height:64px;object-fit:contain" onerror="this.style.display=\'none\'">' +
+    '<img src="img/hero-'+p.type+'.png" style="width:56px;height:64px;object-fit:contain;flex:none" onerror="this.style.display=\'none\'">' +
     '<div><div class="nm">'+d.ico+' '+d.name+(p.dark?' 😈':'')+(p.big?' 🔮':'')+'</div>' +
     sideName(p.side)+'<br>血量 '+p.hp+'/'+p.maxHp+'</div></div>' +
     '<div style="font-size:12px;letter-spacing:1px">'+hearts+'</div>' +
