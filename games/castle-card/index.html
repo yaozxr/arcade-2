@@ -29,7 +29,7 @@
     padding:8px 12px;font-size:13px;line-height:1.55;color:#ffe9a8;pointer-events:none;
   }
   #info{
-    position:fixed;right:10px;top:56px;z-index:15;width:196px;display:none;
+    position:fixed;right:10px;bottom:118px;z-index:15;width:210px;display:none;
     background:rgba(10,6,24,.85);border:1.5px solid rgba(255,225,74,.65);border-radius:14px;
     padding:10px 12px;font-size:13px;line-height:1.6;box-shadow:0 0 14px rgba(255,225,74,.3);
   }
@@ -1220,9 +1220,20 @@ async function attackPiece(p, q){
   var toward = new THREE.Vector3(wx(q.x), meshFrom.y, wz(q.y));
   function tilt(v){ if (p.body && p.body.material && p.type!=='siege') p.body.material.rotation = v*(p.flip||1); }
   if (p.type==='archer'){
-    await tween(0.25, function(k){ tilt(0.16*k); });   // 拉弓后仰
+    floatText(from, '🏹 拉弓…', '#a7f3d0');
+    var nock = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.7,6), mat(0xd9a441));
+    nock.position.copy(from); nock.position.y += 0.1;
+    fxGroup.add(nock);
+    await tween(0.55, function(k){                    // 慢慢拉开弓
+      tilt(0.2*k);
+      p.mesh.position.lerpVectors(meshFrom, meshFrom.clone().add(meshFrom.clone().sub(toward).normalize().multiplyScalar(0.16)), k);
+      nock.position.lerpVectors(from, from.clone().add(from.clone().sub(to).normalize().multiplyScalar(0.34)), k);
+      nock.lookAt(to); nock.rotateX(Math.PI/2);
+    });
     beep(900,0.1,'triangle');
-    tilt(-0.1);
+    fxGroup.remove(nock);
+    tilt(-0.12);
+    p.mesh.position.copy(meshFrom);
     await projectileFx(from, to, 'arrow');
     if (arrowThroughFire(p,q)) floatText(to, '🔥 箭穿火，攻击力加倍！', '#ffa726');
     await tween(0.18, function(k){ tilt(-0.1*(1-k)); });
@@ -1267,15 +1278,26 @@ async function attackPiece(p, q){
     if (p.body) p.body.position.y = 0.03;
   } else {
     var lunge2 = meshFrom.clone().lerp(toward, 0.55);
-    await tween(0.2, function(k){ tilt(0.18*k); });   // 蓄力
-    await tween(0.14, function(k){                    // 扑过去砍
-      p.mesh.position.lerpVectors(meshFrom, lunge2, k);
-      tilt(0.18-0.45*k);
+    var back2 = meshFrom.clone().add(meshFrom.clone().sub(toward).normalize().multiplyScalar(0.3));
+    back2.y = meshFrom.y;
+    await tween(0.3, function(k){                     // 手摸剑鞘，拔剑
+      p.mesh.position.lerpVectors(meshFrom, back2, k);
+      tilt(0.2*k);
+      if (p.body) p.body.position.y = 0.03 - 0.06*k;
+    });
+    beep(1300,0.09,'square');
+    floatText(from, '🗡️ 拔剑！', '#e0f2fe');
+    await slashFx(from.clone().add(new THREE.Vector3(0,0.35,0)), from, 0xe0f2fe);
+    await tween(0.15, function(k){                    // 扑过去刺
+      p.mesh.position.lerpVectors(back2, lunge2, k);
+      p.mesh.position.y += Math.sin(k*Math.PI)*0.22;
+      tilt(0.2-0.48*k);
     });
     await slashFx(from, to, 0xffffff);
     await tween(0.22, function(k){
       p.mesh.position.lerpVectors(lunge2, meshFrom, k);
-      tilt(-0.27*(1-k));
+      tilt(-0.28*(1-k));
+      if (p.body) p.body.position.y = 0.03;
     });
   }
   tilt(0);
@@ -1711,8 +1733,13 @@ function showInfo(p){
   var el = document.getElementById('info');
   var d = TYPES[p.type];
   var r = attackRange(p);
-  el.innerHTML = '<div class="nm">'+d.ico+' '+d.name+(p.dark?' 😈':'')+(p.big?' 🔮':'')+'</div>' +
-    sideName(p.side)+' · ❤️ '+p.hp+'/'+p.maxHp+'<br>' +
+  var hearts = '';
+  for (var hi=0;hi<p.maxHp;hi++) hearts += hi<p.hp ? '❤️' : '🖤';
+  el.innerHTML = '<div style="display:flex;gap:10px;align-items:center">' +
+    '<img src="img/hero-'+p.type+'.png" style="width:56px;height:64px;object-fit:contain" onerror="this.style.display=\'none\'">' +
+    '<div><div class="nm">'+d.ico+' '+d.name+(p.dark?' 😈':'')+(p.big?' 🔮':'')+'</div>' +
+    sideName(p.side)+'<br>血量 '+p.hp+'/'+p.maxHp+'</div></div>' +
+    '<div style="font-size:12px;letter-spacing:1px">'+hearts+'</div>' +
     '👣 走'+d.move+'格 · 🎯 射程'+r.rMin+'-'+r.rMax+' · ⚔️ 攻击'+(d.dmg+(p.dark?1:0))*(p.big?2:1)+'<br>' +
     d.desc + (p.burning>0 ? '<br>🔥 烧着呢！每3回合掉1血' : '') +
     (p.onRoof ? '<br>🏠 在屋顶上' : '');
