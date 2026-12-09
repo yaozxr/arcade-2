@@ -125,21 +125,23 @@
     gap:10px;
   }
   .t1{grid-column:1/13;grid-row:1/15}
-  .t2{grid-column:13/23;grid-row:1/15}
-  .t3{grid-column:23/32;grid-row:11/23}
-  .t4{grid-column:23/32;grid-row:1/11}
-  .t5{grid-column:1/10;grid-row:15/23}
-  .t6{grid-column:10/17;grid-row:15/23}
-  .t7{grid-column:17/23;grid-row:15/23}
-  .t8{grid-column:32/37;grid-row:11/19}
-  .t9{grid-column:32/37;grid-row:4/11}
-  .t10{grid-column:32/37;grid-row:19/23}
-  .t11{grid-column:32/37;grid-row:1/4}
+  .t12{grid-column:13/24;grid-row:1/9}
+  .t2{grid-column:24/37;grid-row:1/10}
+  .t3{grid-column:24/37;grid-row:10/17}
+  .t4{grid-column:13/24;grid-row:9/16}
+  .t5{grid-column:1/9;grid-row:15/23}
+  .t6{grid-column:13/19;grid-row:16/23}
+  .t7{grid-column:19/24;grid-row:16/23}
+  .t8{grid-column:24/29;grid-row:17/23}
+  .t9{grid-column:29/37;grid-row:17/23}
+  .t10{grid-column:9/13;grid-row:15/20}
+  .t11{grid-column:9/13;grid-row:20/23}
   @media (orientation:portrait){
     .grid{grid-template-columns:repeat(24,1fr);grid-template-rows:repeat(34,1fr)}
     .t1{grid-column:1/13;grid-row:8/22}
-    .t2{grid-column:13/25;grid-row:1/14}
-    .t3{grid-column:13/25;grid-row:14/22}
+    .t12{grid-column:13/25;grid-row:9/16}
+    .t2{grid-column:13/25;grid-row:1/9}
+    .t3{grid-column:13/25;grid-row:16/22}
     .t4{grid-column:9/19;grid-row:28/35}
     .t5{grid-column:1/9;grid-row:22/30}
     .t6{grid-column:9/19;grid-row:22/28}
@@ -271,6 +273,7 @@
   .c9{--c:#3b82f6;--c-hi:#99c5ff;--c-dk:#14387a;--rgb:59,130,246}
   .c10{--c:#d946ef;--c-hi:#f3b0ff;--c-dk:#6a1278;--rgb:217,70,239}
   .c11{--c:#2dd4bf;--c-hi:#99f6e4;--c-dk:#115e59;--rgb:45,212,191}
+  .c12{--c:#ffe14a;--c-hi:#fff3b0;--c-dk:#8a6d00;--rgb:255,225,74}
   a.tile{text-decoration:none}
   .tile img.cover{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);max-width:88%;max-height:72%;object-fit:contain;z-index:1;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
   /* 大号主框内边距与旗舰框光效微调 */
@@ -621,6 +624,7 @@
   <h1>遥遥的游戏街机厅2.0</h1>
   <div class="grid">
     <a class="tile c1 t1" href="/games/castle-card/"><img class="cover" src="/games/castle-card/img/cover.png?v=3" alt="城堡卡牌攻防战"><div class="top">🏰 城堡卡牌攻防战</div><div class="plays" id="plays-castle-card">TOP1 · 玩过 0 次</div></a>
+    <a class="tile c12 t12" id="newestTile" href="/games/castle-card/"></a>
     <div class="tile c2 t2"><div class="top">TOP2</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c3 t3"><div class="top">TOP3</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c4 t4"><div class="top">TOP4</div><div class="plays">玩过 0 次</div></div>
@@ -663,6 +667,27 @@
     var n = (d.counts && d.counts['castle-card']) || 0;
     document.getElementById('plays-castle-card').textContent = 'TOP1 · 玩过 ' + n + ' 次';
   }).catch(function(){});
+</script>
+<script>
+(function(){
+  var GAMES = [
+    {id:'castle-card', name:'🏰 城堡卡牌攻防战', url:'/games/castle-card/', cover:'/games/castle-card/img/cover.png?v=3', launched:'2026-12-09'}
+  ];
+  var now = Date.now(), twoWeeks = 14*24*3600*1000;
+  var fresh = GAMES.filter(function(g){ return now - new Date(g.launched+'T00:00:00+08:00').getTime() < twoWeeks; })
+                   .sort(function(a,b){ return b.launched.localeCompare(a.launched); });
+  var tile = document.getElementById('newestTile');
+  if (fresh.length){
+    var g = fresh[0];
+    tile.href = g.url;
+    tile.innerHTML = '<img class="cover" src="'+g.cover+'" alt="'+g.name+'">' +
+      '<div class="top">🆕 最新上线</div>' +
+      '<div class="plays">'+g.name+' · '+g.launched.slice(5).replace('-','月')+'日上线</div>';
+  } else {
+    tile.removeAttribute('href');
+    tile.innerHTML = '<div class="top">🆕 最新上线</div><div class="plays">最近两周没有新游戏</div>';
+  }
+})();
 </script>
 </body>
 </html>
