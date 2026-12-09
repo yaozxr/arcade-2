@@ -303,9 +303,9 @@ function setNight(on){
 }
 function updateCamera(){
   var aspect = innerWidth/innerHeight;
-  camDist = aspect < 0.8 ? 19.5 : (aspect < 1.2 ? 16.5 : 14.5);
+  camDist = aspect < 0.8 ? 22.5 : (aspect < 1.2 ? 19 : 16.5);
   camera.position.set(camTarget.x, Math.sin(camPitch)*camDist, camTarget.z + Math.cos(camPitch)*camDist);
-  camera.lookAt(camTarget.x, 0, camTarget.z - 0.4);
+  camera.lookAt(camTarget.x, 0, camTarget.z + 0.7);
 }
 function mat(c, rough){ return new THREE.MeshStandardMaterial({color:c, roughness:rough===undefined?0.85:rough}); }
 /* 地面：一整块画出来的土地，没有格子线，棋盘边和外面连成一片 */
@@ -346,6 +346,16 @@ function paintGround(){
       }
     }
   }
+  // 四边渐隐，跟外围草地连成一片，看不出棋盘边
+  var edge = cell*1.1;
+  [['top',0,0,S,edge,0,0,0,edge],['bottom',0,S-edge,S,edge,0,S,0,S-edge],
+   ['left',0,0,edge,S,0,0,edge,0],['right',S-edge,0,edge,S,S,0,S-edge,0]].forEach(function(e){
+    var g2 = ctx.createLinearGradient(e[5],e[6],e[7],e[8]);
+    g2.addColorStop(0,'rgba(111,174,86,1)');
+    g2.addColorStop(1,'rgba(111,174,86,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(e[1],e[2],e[3],e[4]);
+  });
   var tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -1904,7 +1914,7 @@ function startGame(mode, mapId){
   setupPieces();
   while(pieceGroup.children.length) pieceGroup.remove(pieceGroup.children[0]);
   buildBoard();
-  state.pieces.forEach(function(p){ makePieceMesh(p); });
+  refreshPieces();
   drawCard('blue'); drawCard('blue');
   drawCard('red'); drawCard('red');
   document.getElementById('startOverlay').style.display = 'none';
