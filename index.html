@@ -678,11 +678,22 @@
                    .sort(function(a,b){ return b.launched.localeCompare(a.launched); });
   var tile = document.getElementById('newestTile');
   if (fresh.length){
-    var g = fresh[0];
-    tile.href = g.url;
-    tile.innerHTML = '<img class="cover" src="'+g.cover+'" alt="'+g.name+'">' +
-      '<div class="top">🆕 最新上线</div>' +
-      '<div class="plays">'+g.name+' · '+g.launched.slice(5).replace('-','月')+'日上线</div>';
+    var idx = 0;
+    function showNewest(){
+      var g = fresh[idx % fresh.length];
+      tile.href = g.url;
+      tile.style.transition = 'opacity .35s';
+      tile.style.opacity = 0.25;
+      setTimeout(function(){
+        tile.innerHTML = '<img class="cover" src="'+g.cover+'" alt="'+g.name+'">' +
+          '<div class="top">🆕 最新上线</div>' +
+          '<div class="plays">'+g.name+' · '+g.launched.slice(5).replace('-','月')+'日上线</div>';
+        tile.style.opacity = 1;
+      }, 180);
+      idx++;
+    }
+    showNewest();
+    if (fresh.length > 1) setInterval(showNewest, 2000);
   } else {
     tile.removeAttribute('href');
     tile.innerHTML = '<div class="top">🆕 最新上线</div><div class="plays">最近两周没有新游戏</div>';
