@@ -1658,7 +1658,7 @@ async function afterAction(p){
   renderHand();
   checkWin();
   if (state.over) return;
-  if (state.cardPlayed) await endTurn();
+  await endTurn();   // 动完一个人，回合自动结束（卡要在动人之前打）
 }
 /* ---------- 界面 ---------- */
 function renderHand(){
