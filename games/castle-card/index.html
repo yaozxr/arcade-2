@@ -126,10 +126,10 @@
 <script>
 'use strict';
 /* ================= 城堡卡牌攻防战 =================
-   12x12 大地图，好多张地图可选，还有黑夜版；每边 10 位英雄（守城版商店里的人都变英雄）；
+   15x15 大地图，好多张地图可选，还有黑夜版；每边 10 位英雄（守城版商店里的人都变英雄）；
    每回合：动 1 个人 + 打 1 张卡，走完抽 1 张（手牌上限 3）；
    冲进对方老巢赢 / 打光对方赢。 */
-var N = 12;
+var N = 15;
 var TYPES = {
   giant:    {name:'巨人骑士', ico:'🐴', hp:8, move:2, rMin:1, rMax:1, dmg:1, desc:'冲锋：跑满2格再打，多掉1血'},
   assassin: {name:'刺客',     ico:'🗡️', hp:6, move:3, rMin:1, rMax:2, dmg:1, desc:'两把长剑，一次刺两个人'},
@@ -176,38 +176,38 @@ function buildMap(mapId){
   for (var y=0;y<N;y++){ t.push([]); for (var x=0;x<N;x++) t[y].push('grass'); }
   function put(list, type){ list.forEach(function(p){ t[p[1]][p[0]] = type; }); }
   if (mapId==='river'){
-    for (var x=0;x<N;x++){ t[5][x]='river'; t[6][x]='river'; }
-    put([[2,5],[2,6],[9,5],[9,6],[5,5],[6,6]], 'bridge');
-    put([[1,2],[10,2],[1,9],[10,9],[4,3],[7,8]], 'forest');
-    put([[3,3],[8,8]], 'house');
-    put([[0,8],[11,3]], 'hill');
-    put([[5,8],[6,3]], 'wall');
+    for (var x=0;x<N;x++){ t[7][x]='river'; t[8][x]='river'; }
+    put([[3,7],[3,8],[11,7],[11,8],[7,7],[7,8]], 'bridge');
+    put([[1,2],[13,2],[1,12],[13,12],[5,4],[9,10],[2,5],[12,9]], 'forest');
+    put([[4,4],[10,10],[10,4],[4,10]], 'house');
+    put([[0,10],[14,4],[6,11],[8,3]], 'hill');
+    put([[6,10],[8,4]], 'wall');
   } else if (mapId==='mountain'){
-    put([[2,2],[9,2],[2,9],[9,9],[5,5],[6,6],[0,5],[11,6],[5,9],[6,2],[3,6],[8,5]], 'hill');
-    put([[1,6],[10,5],[4,8],[7,3]], 'forest');
-    put([[5,3],[6,8]], 'house');
-    put([[4,5],[7,6]], 'wall');
+    put([[2,2],[12,2],[2,12],[12,12],[6,6],[8,8],[0,7],[14,7],[6,11],[8,3],[4,8],[10,6],[7,5],[7,9]], 'hill');
+    put([[1,8],[13,6],[5,10],[9,4],[3,5],[11,9]], 'forest');
+    put([[6,4],[8,10]], 'house');
+    put([[5,7],[9,7]], 'wall');
   } else if (mapId==='desert'){
-    put([[2,3],[3,3],[8,8],[9,8],[5,6],[6,5],[1,7],[10,4],[3,7],[8,4],[4,4],[7,7]], 'desert');
-    put([[5,5],[6,6]], 'swamp');
-    put([[2,8],[9,3]], 'house');
-    put([[1,2],[10,9]], 'forest');
-    put([[4,6],[7,5]], 'wall');
+    put([[2,4],[3,4],[11,10],[12,10],[6,8],[8,6],[1,9],[13,5],[4,9],[10,5],[5,5],[9,9],[3,7],[11,7]], 'desert');
+    put([[7,7],[6,7],[8,7]], 'swamp');
+    put([[2,11],[12,3]], 'house');
+    put([[1,2],[13,12],[5,12],[9,2]], 'forest');
+    put([[5,8],[9,6]], 'wall');
   } else {
-    put([[2,3],[9,3],[2,8],[9,8],[5,5],[6,6]], 'house');
-    put([[1,2],[10,2],[1,9],[10,9],[3,6],[8,5],[5,8],[6,3]], 'forest');
-    put([[0,5],[11,6],[5,9],[6,2]], 'hill');
-    put([[4,5],[7,6]], 'wall');
+    put([[3,4],[11,4],[3,10],[11,10],[6,6],[8,8]], 'house');
+    put([[1,2],[13,2],[1,12],[13,12],[4,8],[10,6],[6,11],[8,3],[2,7],[12,7]], 'forest');
+    put([[0,6],[14,8],[6,12],[8,2]], 'hill');
+    put([[5,7],[9,7]], 'wall');
   }
-  t[11][5] = 'base'; t[0][6] = 'base';
+  t[14][7] = 'base'; t[0][7] = 'base';
   state.terrain = t;
   state.wallHp = {};
   for (var yy=0;yy<N;yy++) for (var xx=0;xx<N;xx++)
     if (t[yy][xx]==='wall') state.wallHp[xx+','+yy] = 3;
 }
 function setupPieces(){
-  var bluePos = [[5,10],[3,10],[2,10],[7,10],[4,10],[8,10],[4,11],[7,11],[6,11],[6,10]];
-  var redPos  = [[6,1],[8,1],[9,1],[4,1],[7,1],[3,1],[7,0],[4,0],[5,0],[5,1]];
+  var bluePos = [[7,13],[5,13],[4,13],[9,13],[6,13],[10,13],[6,14],[9,14],[8,14],[8,13]];
+  var redPos  = [[7,1],[9,1],[10,1],[5,1],[8,1],[4,1],[8,0],[5,0],[6,0],[6,1]];
   ROSTER.forEach(function(type,i){
     addPiece('blue', type, bluePos[i][0], bluePos[i][1]);
     addPiece('red', type, redPos[i][0], redPos[i][1]);
@@ -243,7 +243,7 @@ function wz(y){ return y - (N-1)/2; }
 function initScene(){
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87b5e0);
-  scene.fog = new THREE.Fog(0x87b5e0, 30, 55);
+  scene.fog = new THREE.Fog(0x87b5e0, 34, 78);
   camera = new THREE.PerspectiveCamera(46, innerWidth/innerHeight, 0.1, 120);
   renderer = new THREE.WebGLRenderer({antialias:true});
   renderer.setSize(innerWidth, innerHeight);
@@ -308,7 +308,7 @@ function setNight(on){
 }
 function updateCamera(){
   var aspect = innerWidth/innerHeight;
-  camDist = aspect < 0.8 ? 22.5 : (aspect < 1.2 ? 19 : 16.5);
+  camDist = aspect < 0.8 ? 27 : (aspect < 1.2 ? 23 : 20);
   camera.position.set(camTarget.x, Math.sin(camPitch)*camDist, camTarget.z + Math.cos(camPitch)*camDist);
   camera.lookAt(camTarget.x, 0, camTarget.z + 0.7);
 }
@@ -379,11 +379,82 @@ function buildBoard(){
   groundMesh.receiveShadow = true;
   groundMesh.userData.ground = true;
   scene.add(groundMesh);
-  var outer = new THREE.Mesh(new THREE.CircleGeometry(34, 44), mat(0x6fae56, 1));
+  var outer = new THREE.Mesh(new THREE.CircleGeometry(70, 48), mat(0x6fae56, 1));
   outer.rotation.x = -Math.PI/2; outer.position.y = -0.03; outer.receiveShadow = true;
   propGroup.add(outer);
   for (var y=0;y<N;y++) for (var x=0;x<N;x++) addProp(state.terrain[y][x], x, y);
+  buildScenery();
   refreshFire();
+}
+function buildScenery(){
+  var half = N/2;
+  function decorTree(x,z,sc){
+    var g = new THREE.Group();
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.11,0.7,7), mat(0x6e4525));
+    trunk.position.y = 0.35; trunk.castShadow = true; g.add(trunk);
+    [[0.55,1.05],[0.42,1.5],[0.28,1.9]].forEach(function(c,ci){
+      var crown = new THREE.Mesh(new THREE.ConeGeometry(c[0],0.95,10), mat([0x2e7d32,0x359146,0x43a854][ci]));
+      crown.position.y = c[1]; crown.castShadow = true; g.add(crown);
+    });
+    g.position.set(x,0,z); g.scale.setScalar(sc);
+    g.rotation.y = Math.random()*Math.PI*2;
+    propGroup.add(g);
+  }
+  function decorHouse(x,z,sc,roofCol){
+    var g = new THREE.Group();
+    var walls = new THREE.Mesh(new THREE.BoxGeometry(1.5,1.0,1.5), texMat(logTex(),2,1.2));
+    walls.position.y = 0.5; walls.castShadow = walls.receiveShadow = true; g.add(walls);
+    var roof = new THREE.Mesh(new THREE.ConeGeometry(1.35,0.95,4), texMat(shingleTex(),2.4,1.4));
+    roof.position.y = 1.48; roof.rotation.y = Math.PI/4; roof.castShadow = true; g.add(roof);
+    var winMat = new THREE.MeshStandardMaterial({color:0xffe9a8, emissive:0xffc94d, emissiveIntensity:nightMode?1.6:0.3});
+    var win = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.34,0.06), winMat);
+    win.position.set(0.3,0.55,0.76); g.add(win);
+    var door = box(0.36,0.68,0.06,0x5f3d1e,-0.32,0.36,0.76,g);
+    g.position.set(x,0,z); g.scale.setScalar(sc);
+    g.rotation.y = Math.random()*Math.PI*2;
+    propGroup.add(g);
+    if (Math.random()<0.7) smokeSources.push(new THREE.Vector3(x, 1.95*sc, z));
+  }
+  // 远山一圈
+  for (var i=0;i<16;i++){
+    var ang = i/16*Math.PI*2 + Math.random()*0.2;
+    var rad = 42 + Math.random()*16;
+    var mh = 7 + Math.random()*7;
+    var mountain = new THREE.Mesh(new THREE.ConeGeometry(9+Math.random()*6, mh, 7),
+      mat(nightMode?0x2a3a5e:0x6a86a8, 1));
+    mountain.position.set(Math.cos(ang)*rad, mh/2-0.4, Math.sin(ang)*rad);
+    propGroup.add(mountain);
+    var snowCap = new THREE.Mesh(new THREE.ConeGeometry(2.6, mh*0.3, 7), mat(0xffffff,0.8));
+    snowCap.position.set(mountain.position.x, mh*0.85-0.4, mountain.position.z);
+    propGroup.add(snowCap);
+  }
+  // 田野色块
+  for (var f=0;f<14;f++){
+    var fa = Math.random()*Math.PI*2, fr = half+5+Math.random()*20;
+    var field = new THREE.Mesh(new THREE.CircleGeometry(3+Math.random()*4, 20),
+      mat([0x8fbc62,0xd9c25a,0x74a34e,0xa8c686][f%4],1));
+    field.rotation.x = -Math.PI/2;
+    field.position.set(Math.cos(fa)*fr, -0.015, Math.sin(fa)*fr);
+    field.receiveShadow = true;
+    propGroup.add(field);
+  }
+  // 散落的屋子和树，越远越小越淡（雾会帮忙）
+  for (var h=0;h<22;h++){
+    var ha = Math.random()*Math.PI*2, hr = half+3.5+Math.random()*17;
+    decorHouse(Math.cos(ha)*hr, Math.sin(ha)*hr, 0.9+Math.random()*0.7);
+  }
+  for (var t2=0;t2<90;t2++){
+    var ta = Math.random()*Math.PI*2, tr = half+1.6+Math.random()*24;
+    decorTree(Math.cos(ta)*tr, Math.sin(ta)*tr, 0.9+Math.random()*1.1);
+  }
+  // 两条小路从老巢伸向远方
+  [1,-1].forEach(function(dir){
+    var path = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 26), mat(0xc9b078,1));
+    path.rotation.x = -Math.PI/2;
+    path.position.set(0, -0.01, dir*(half+12));
+    path.receiveShadow = true;
+    propGroup.add(path);
+  });
 }
 function box(w,h,d,c,x,y,z,parent){
   var m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(c));
@@ -635,7 +706,7 @@ function addProp(t, x, y){
 /* ---------- 小人：好看的人物图片立牌，正常比例 ---------- */
 function makePerson(p){
   var g = new THREE.Group();
-  var height = p.type==='giant' ? 1.72 : 1.38;
+  var height = p.type==='giant' ? 1.85 : 1.5;
   var tex = heroTex[p.type];
   var spr = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, alphaTest:0.06}));
   spr.center.set(0.5, 0);
@@ -940,7 +1011,7 @@ function faceToward(p, x, y){
 function pieceWorldPos(p){ return new THREE.Vector3(wx(p.x), liftY(p)+0.9, wz(p.y)); }
 /* ---------- 规则 ---------- */
 function terrainAt(x,y){ return state.terrain[y][x]; }
-function basePos(side){ return side==='blue' ? {x:5,y:11} : {x:6,y:0}; }
+function basePos(side){ return side==='blue' ? {x:7,y:14} : {x:7,y:0}; }
 function passable(p, x, y, forMove){
   if (!inBoard(x,y)) return false;
   var t = terrainAt(x,y);
