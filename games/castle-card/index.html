@@ -1084,10 +1084,11 @@ function setDark(p){
 function makePerson(p){
   var g = new THREE.Group();
   var height = p.type==='giant' ? 1.68 : 1.34;
-  var body = buildHeroModel(p.type);
-  body.scale.setScalar(height/1.44);
+  var body = new THREE.Sprite(new THREE.SpriteMaterial({map:heroTex[p.type], transparent:true, alphaTest:0.06, depthTest:false}));
+  body.center.set(0.5, 0);
+  body.scale.set(height, height, 1);
   body.position.y = 0.03;
-  body.rotation.y = p.side==='blue' ? Math.PI : 0;
+  body.renderOrder = 20 + p.y;
   g.add(body);
   var sideCol = p.side==='blue' ? 0x2563eb : 0xdc2626;
   var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.36,20),
@@ -1098,15 +1099,15 @@ function makePerson(p){
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.045; g.add(ring);
   var hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.09),
     new THREE.MeshBasicMaterial({color:0x222222, transparent:true, opacity:0.65, depthTest:false}));
-  hpBg.position.y = height+0.42; hpBg.renderOrder = 10; g.add(hpBg);
+  hpBg.position.y = height+0.3; hpBg.renderOrder = 10; g.add(hpBg);
   var hpFg = new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.06),
     new THREE.MeshBasicMaterial({color:0x4ade80, depthTest:false}));
-  hpFg.position.set(0,height+0.42,0.001); hpFg.renderOrder = 11; g.add(hpFg);
+  hpFg.position.set(0,height+0.3,0.001); hpFg.renderOrder = 11; g.add(hpFg);
   g.userData = {pieceId:p.id};
   p.mesh = g; p.body = body; p.baseHeight = height;
   p.parts = {hpFg:hpFg, hpBg:hpBg, ring:ring};
   p.flip = 1;
-  if (p.dark) setDark(p);
+  if (p.dark) body.material.color.set(0x555566);
   return g;
 }
 function makeSiegeMesh(p){
@@ -1172,9 +1173,10 @@ function refreshPieces(){
       positionPiece(p, true);
     }
     if (p.big && p.body){
-      p.body.scale.setScalar(((p.baseHeight||1.34)/1.44)*1.55);
+      var bh = (p.baseHeight||1.34)*1.55;
+      p.body.scale.set(bh*(p.flip||1), bh, 1);
     }
-    if (p.dark && p.body && !p.darkApplied){ p.darkApplied = true; setDark(p); }
+    if (p.dark && p.body && p.body.material) p.body.material.color.set(0x555566);
     updateHpBar(p);
     refreshFlame(p);
   });
@@ -1262,6 +1264,7 @@ function tick(){
     }
     if (p.body && !p.animating && p.type!=='siege'){
       p.body.position.y = 0.03 + Math.abs(Math.sin(now*2.2 + p.id*1.7))*0.035;
+      if (p.body.material) p.body.material.rotation = Math.sin(now*1.8 + p.id)*0.03;
       p.body.rotation.z = Math.sin(now*1.8 + p.id)*0.03;
     }
     var bf = p.mesh.getObjectByName('burnFlame');
@@ -1375,8 +1378,11 @@ function burstFx(pos, color, n){
 function faceToward(p, x, y){
   if (p.body && p.type!=='siege'){
     var dx = wx(x) - p.mesh.position.x;
-    if (Math.abs(dx) > 0.05) p.flip = dx < 0 ? -1 : 1;
-    p.body.rotation.y = Math.atan2(wx(x)-p.mesh.position.x, wz(y)-p.mesh.position.z);
+    if (Math.abs(dx) > 0.05){
+      p.flip = dx < 0 ? -1 : 1;
+      var h = Math.abs(p.body.scale.y);
+      p.body.scale.x = h * p.flip;
+    }
   } else if (p.mesh) {
     p.mesh.rotation.y = Math.atan2(wx(x)-p.mesh.position.x, wz(y)-p.mesh.position.z);
   }
@@ -1583,7 +1589,7 @@ async function attackPiece(p, q){
   var d = TYPES[p.type];
   var meshFrom = p.mesh.position.clone();
   var toward = new THREE.Vector3(wx(q.x), meshFrom.y, wz(q.y));
-  function tilt(v){ if (p.body && p.type!=='siege') p.body.rotation.z = v*(p.flip||1); }
+  function tilt(v){ if (p.body && p.body.material && p.type!=='siege') p.body.material.rotation = v*(p.flip||1); }
   if (p.type==='archer'){
     floatText(from, '🏹 拉弓…', '#a7f3d0');
     var nock = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.7,6), mat(0xd9a441));
