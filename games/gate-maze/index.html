@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>绕圈闸门迷宫</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#1a2b1a;font-family:"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:#fff;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.7);font-size:15px;font-weight:700}
+  #hud .box{background:rgba(0,0,0,.38);border:2px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 12px}
+  #hpbar{width:130px;height:12px;background:rgba(0,0,0,.55);border-radius:7px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px;border:1px solid rgba(255,255,255,.4)}
+  #hpfill{height:100%;background:linear-gradient(90deg,#4ade80,#22c55e);width:100%}
+  #tip{position:absolute;top:58px;left:50%;transform:translateX(-50%);color:#ffe14a;font-weight:800;font-size:17px;text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+  #overlay{position:absolute;inset:0;background:rgba(8,14,8,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;z-index:5}
+  #overlay h1{font-size:40px;margin-bottom:10px;text-shadow:0 0 24px #4ade80}
+  #overlay p{font-size:16px;line-height:1.75;max-width:520px;color:#e7f5e7}
+  #overlay button{margin-top:22px;font-size:21px;font-weight:800;padding:14px 44px;border:none;border-radius:18px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff;box-shadow:0 6px 0 #14532d;cursor:pointer}
+  #overlay button:active{transform:translateY(4px);box-shadow:0 2px 0 #14532d}
+  #home{position:absolute;bottom:12px;right:12px;color:#fff;background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.3);border-radius:12px;padding:7px 13px;text-decoration:none;font-weight:700;z-index:4}
+  #joy{position:absolute;bottom:26px;left:26px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);z-index:4;display:none}
+  #joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45);transform:translate(-50%,-50%)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div class="box">❤️<span id="hpbar"><span id="hpfill" style="display:block"></span></span> <span id="hpnum">100</span></div>
+  <div class="box" id="goal">🔑 找到钥匙！</div>
+  <div class="box">⚔️ <span id="kills">0</span> · ⏱️ <span id="time">0:00</span></div>
+</div>
+<div id="tip"></div>
+<div id="joy"><div id="joyKnob"></div></div>
+<a id="home" href="/">🏠 首页</a>
+<div id="overlay">
+  <h1>🌀 绕圈闸门迷宫</h1>
+  <p>地图是绕圈的：走出上边从下边回来，走出左边从右边回来。<br>
+  一大堆菜敌人会围上来缠住你；闸门过满 <b>10 个人</b>就关上，过一会儿再开。<br>
+  找到地图里的 <b>🔑 钥匙</b> 就通关。被缠住挪不出去，<b>Boss</b> 就会从最近的出生点来找你！<br>
+  操作：拖动屏幕 / WASD 走路，靠近敌人自动打。</p>
+  <button id="startBtn">开始逃亡</button>
+</div>
+<script>
+'use strict';
+/* ===== 绕圈闸门迷宫（遥遥 2026-12-10 设计，饼干亲自做） ===== */
+var WORLD = 5100;              // 全速跑绕一圈约 30 秒
+var CELL = 510, GRID = 10;     // 10x10 个院子
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){ DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; }
+addEventListener('resize',resize); resize();
+
+function wrap(v){ return ((v%WORLD)+WORLD)%WORLD; }
+function wdelta(a,b){ var d=a-b; if(d>WORLD/2)d-=WORLD; if(d<-WORLD/2)d+=WORLD; return d; }
+function wdist(a,b){ var dx=wdelta(a.x,b.x), dy=wdelta(a.y,b.y); return Math.hypot(dx,dy); }
+function rand(a,b){ return a+Math.random()*(b-a); }
+
+/* ---------- 图片 ---------- */
+var IMG={};
+['infantry','assassin','giant','archer','archmage','summoner','shield','enlarger'].forEach(function(t){
+  var im=new Image(); im.src='img/hero-'+t+'.png'; IMG[t]=im;
+});
+
+/* ---------- 地图：墙 + 闸门 ---------- */
+var walls=[], gates=[], spawns=[], items=[], trees=[];
+function buildMap(){
+  walls=[]; gates=[]; spawns=[]; items=[]; trees=[];
+  // 每个院子四边：墙段 + 一道闸门（随机位置），相邻院子共用边只建一次
+  for(var gy=0;gy<GRID;gy++)for(var gx=0;gx<GRID;gx++){
+    // 右边（竖墙）
+    if(Math.random()<0.82) addWallWithGate(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
+    // 下边（横墙）
+    if(Math.random()<0.82) addWallWithGate(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
+  }
+  // Boss 出生点：散布全图
+  for(var i=0;i<14;i++) spawns.push({x:rand(200,WORLD-200),y:rand(200,WORLD-200)});
+  // 道具散布
+  var kinds=['shoes','shield','bomb','heart'];
+  for(var j=0;j<26;j++) items.push({x:rand(150,WORLD-150),y:rand(150,WORLD-150),kind:kinds[j%4],taken:false,bob:rand(0,6)});
+  // 装饰树
+  for(var k=0;k<260;k++) trees.push({x:rand(0,WORLD),y:rand(0,WORLD),s:rand(0.7,1.3),pink:Math.random()<0.18});
+}
+function addWallWithGate(x1,y1,x2,y2){
+  var horiz = y1===y2, len=CELL, gateW=120;
+  var gp = rand(0.25,0.75); // 闸门中心位置比例
+  var g0 = gp*len-gateW/2, g1 = gp*len+gateW/2;
+  function seg(a,b){
+    if(b-a<8) return;
+    if(horiz) walls.push({x1:x1+a,y1:y1,x2:x1+b,y2:y2});
+    else walls.push({x1:x1,y1:y1+a,x2:x2,y2:y1+b});
+  }
+  seg(0,g0); seg(g1,len);
+  var gate;
+  if(horiz) gate={x1:x1+g0,y1:y1,x2:x1+g1,y2:y2,horiz:true};
+  else gate={x1:x1,y1:y1+g0,x2:x2,y2:y1+g1,horiz:false};
+  gate.cx=(gate.x1+gate.x2)/2; gate.cy=(gate.y1+gate.y2)/2;
+  gate.count=0; gate.closed=0; gate.anim=0; // anim 0开 1关
+  gates.push(gate);
+}
+
+/* ---------- 实体 ---------- */
+var player, enemies=[], boss=null, key=null, playing=false, startT=0, kills=0;
+var stuckAnchor=null, stuckT=0, bossCount=0, shake=0, floats=[];
+var BOSS_TYPES=[
+  {type:'giant',   name:'巨人守卫', hp:900, speed:105, dmg:26, r:46, gateTime:20, scale:2.1},
+  {type:'assassin',name:'猎手',     hp:520, speed:215, dmg:14, r:30, gateTime:10, scale:1.35},
+  {type:'shield',  name:'闸门怪',   hp:700, speed:140, dmg:16, r:38, gateTime:8,  scale:1.7},
+  {type:'summoner',name:'召唤师 Boss',hp:560,speed:130, dmg:10, r:34, gateTime:14, scale:1.55},
+  {type:'archer',  name:'影子 Boss',hp:500, speed:175, dmg:15, r:30, gateTime:12, scale:1.35},
+  {type:'enlarger',name:'滚石 Boss',hp:800, speed:195, dmg:20, r:42, gateTime:16, scale:1.9}
+];
+function newGame(){
+  buildMap();
+  player={x:WORLD/2,y:WORLD/2,r:24,hp:100,maxhp:100,speed:175,face:1,walk:0,moving:false,
+          atkCd:0,shield:0,shoes:0,hurtCd:0};
+  enemies=[]; boss=null; kills=0; bossCount=0; stuckAnchor=null; stuckT=0; floats=[];
+  // 钥匙放远一点
+  do{ key={x:rand(300,WORLD-300),y:rand(300,WORLD-300)}; }while(wdist(key,player)<1700);
+  for(var i=0;i<90;i++) spawnEnemy();
+  startT=performance.now();
+  document.getElementById('goal').textContent='🔑 找到钥匙！';
+}
+function spawnEnemy(near){
+  var x,y,tries=0;
+  do{ x=near?wrap(near.x+rand(-260,260)):rand(0,WORLD);
+      y=near?wrap(near.y+rand(-260,260)):rand(0,WORLD); tries++;
+  }while(wdist({x:x,y:y},player)<520 && tries<20);
+  enemies.push({x:x,y:y,r:20,hp:22,speed:rand(78,112),face:1,walk:rand(0,6),
+    wanderA:rand(0,6.28),wanderT:rand(1,3),atkCd:0,hurt:0,
+    img:Math.random()<0.75?'infantry':'archer'});
+}
+
+/* ---------- 碰撞 ---------- */
+function collide(e){
+  // 墙段（轴对齐）+ 关着的闸门
+  var segs=walls;
+  for(var i=0;i<segs.length;i++) pushOut(e,segs[i]);
+  for(var j=0;j<gates.length;j++){
+    var g=gates[j];
+    if(g.anim>0.55) pushOut(e,g);
+  }
+  e.x=wrap(e.x); e.y=wrap(e.y);
+}
+function pushOut(e,s){
+  // 只处理附近的段（绕圈距离）
+  var mx=(s.x1+s.x2)/2, my=(s.y1+s.y2)/2;
+  if(Math.abs(wdelta(e.x,mx))>CELL*0.75||Math.abs(wdelta(e.y,my))>CELL*0.75) return;
+  var thick=13;
+  if(s.y1===s.y2){ // 横墙
+    var dy=wdelta(e.y,s.y1);
+    if(Math.abs(dy)<e.r+thick){
+      var lx=wrap(e.x), lo=Math.min(s.x1,s.x2)-6, hi=Math.max(s.x1,s.x2)+6;
+      var inX = lo<=hi ? (lx>lo&&lx<hi) : (lx>lo||lx<hi);
+      if(inX) e.y=wrap(s.y1+(dy>=0?1:-1)*(e.r+thick));
+    }
+  }else{ // 竖墙
+    var dx=wdelta(e.x,s.x1);
+    if(Math.abs(dx)<e.r+thick){
+      var ly=wrap(e.y), lo2=Math.min(s.y1,s.y2)-6, hi2=Math.max(s.y1,s.y2)+6;
+      var inY = lo2<=hi2 ? (ly>lo2&&ly<hi2) : (ly>lo2||ly<hi2);
+      if(inY) e.x=wrap(s.x1+(dx>=0?1:-1)*(e.r+thick));
+    }
+  }
+}
+/* 过闸门计数：穿过闸门线段就算一个人 */
+function gateCross(e,px,py){
+  for(var i=0;i<gates.length;i++){
+    var g=gates[i];
+    if(g.closed>0) continue;
+    if(Math.abs(wdelta(e.x,g.cx))>190||Math.abs(wdelta(e.y,g.cy))>190) continue;
+    var crossed=false;
+    if(g.horiz){
+      var d0=wdelta(py,g.y1), d1=wdelta(e.y,g.y1);
+      if(d0!==0 && Math.sign(d0)!==Math.sign(d1)){
+        var lx=wrap(e.x); if(lx>Math.min(g.x1,g.x2)&&lx<Math.max(g.x1,g.x2)) crossed=true;
+      }
+    }else{
+      var e0=wdelta(px,g.x1), e1=wdelta(e.x,g.x1);
+      if(e0!==0 && Math.sign(e0)!==Math.sign(e1)){
+        var ly=wrap(e.y); if(ly>Math.min(g.y1,g.y2)&&ly<Math.max(g.y1,g.y2)) crossed=true;
+      }
+    }
+    if(crossed){
+      g.count++;
+      if(g.count>=10){ g.count=0; g.closed=12; pushPeopleFromGate(g); }
+    }
+  }
+}
+function pushPeopleFromGate(g){
+  // 闸门不砸死人：底下的人推到闸门后面
+  var all=[player].concat(enemies); if(boss)all.push(boss);
+  all.forEach(function(e){
+    if(Math.abs(wdelta(e.x,g.cx))<80&&Math.abs(wdelta(e.y,g.cy))<80){
+      if(g.horiz) e.y=wrap(g.y1+(wdelta(e.y,g.y1)>=0?1:-1)*(e.r+16));
+      else e.x=wrap(g.x1+(wdelta(e.x,g.x1)>=0?1:-1)*(e.r+16));
+    }
+  });
+}
+
+/* ---------- 输入 ---------- */
+var keys={}, joyVec=null, joyId=null, joyCenter=null;
+addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;});
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+cv.addEventListener('pointerdown',function(e){
+  if(!playing)return;
+  joyId=e.pointerId; joyCenter={x:e.clientX,y:e.clientY}; joyVec={x:0,y:0};
+  var joy=document.getElementById('joy');
+  joy.style.display='block'; joy.style.left=(e.clientX-59)+'px'; joy.style.top=(e.clientY-59)+'px'; joy.style.bottom='auto';
+});
+cv.addEventListener('pointermove',function(e){
+  if(e.pointerId!==joyId||!joyCenter)return;
+  var dx=e.clientX-joyCenter.x, dy=e.clientY-joyCenter.y, d=Math.hypot(dx,dy);
+  if(d>8){ joyVec={x:dx/d,y:dy/d}; } else joyVec={x:0,y:0};
+  var k=document.getElementById('joyKnob');
+  var cl=Math.min(d,38);
+  k.style.transform='translate(calc(-50% + '+(d?dx/d*cl:0)+'px), calc(-50% + '+(d?dy/d*cl:0)+'px))';
+});
+function joyEnd(e){ if(e.pointerId===joyId){joyId=null;joyVec=null;document.getElementById('joy').style.display='none';} }
+cv.addEventListener('pointerup',joyEnd); cv.addEventListener('pointercancel',joyEnd);
+
+/* ---------- 音乐：没鼓点，打死人鼓点加进来 ---------- */
+var AC=null, drumGain=null, musicTimer=null, beat=0;
+function startMusic(){
+  if(AC) { AC.resume(); return; }
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    drumGain=AC.createGain(); drumGain.gain.value=0; drumGain.connect(AC.destination);
+    var chords=[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,196,246.9]];
+    var step=0;
+    musicTimer=setInterval(function(){
+      if(!playing) return;
+      var t=AC.currentTime;
+      if(step%16===0){ // 和弦垫
+        var ch=chords[(step/16)%4|0];
+        ch.forEach(function(f){
+          var o=AC.createOscillator(), g=AC.createGain();
+          o.type='triangle'; o.frequency.value=f;
+          g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.045,t+0.4);
+          g.gain.linearRampToValueAtTime(0,t+3.4);
+          o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+3.5);
+        });
+      }
+      // 鼓点（音量随击杀涨）
+      if(step%4===0) drum(t,120,0.5);
+      if(step%8===4) drum(t,220,0.25);
+      if(step%2===1) hat(t);
+      step++;
+    },214); // 约 140bpm 八分音符
+  }catch(e){}
+}
+function drum(t,f,v){
+  var o=AC.createOscillator(), g=AC.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(45,t+0.16);
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.2);
+  o.connect(g); g.connect(drumGain); o.start(t); o.stop(t+0.22);
+}
+function hat(t){
+  var len=AC.sampleRate*0.04, buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  var s=AC.createBufferSource(); s.buffer=buf;
+  var f=AC.createBiquadFilter(); f.type='highpass'; f.frequency.value=6500;
+  var g=AC.createGain(); g.gain.value=0.12;
+  s.connect(f); f.connect(g); g.connect(drumGain); s.start(t);
+}
+function beep(f,dur,type,vol){
+  if(!AC)return;
+  var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||'square';o.frequency.value=f;
+  g.gain.setValueAtTime(vol||0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur);
+}
+
+/* ---------- 提示 ---------- */
+var tipTimer=null;
+function tip(txt){
+  var el=document.getElementById('tip'); el.textContent=txt; el.style.opacity=1;
+  clearTimeout(tipTimer); tipTimer=setTimeout(function(){el.style.opacity=0;},2600);
+}
+function floatText(x,y,txt,color){ floats.push({x:x,y:y,txt:txt,color:color||'#fff',t:0}); }
+
+/* ---------- 主循环 ---------- */
+var lastT=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  var dt=Math.min(0.05,(ts-lastT)/1000||0.016); lastT=ts;
+  if(playing) update(dt);
+  draw(ts/1000);
+}
+requestAnimationFrame(frame);
+
+function update(dt){
+  /* 玩家移动 */
+  var mx=0,my=0;
+  if(keys['w']||keys['arrowup'])my-=1;
+  if(keys['s']||keys['arrowdown'])my+=1;
+  if(keys['a']||keys['arrowleft'])mx-=1;
+  if(keys['d']||keys['arrowright'])mx+=1;
+  if(joyVec&&(joyVec.x||joyVec.y)){mx=joyVec.x;my=joyVec.y;}
+  var md=Math.hypot(mx,my);
+  player.moving=md>0.1;
+  var px=player.x, py=player.y;
+  if(player.moving){
+    var sp=player.speed*(player.shoes>0?1.55:1);
+    player.x=wrap(player.x+mx/md*sp*dt);
+    player.y=wrap(player.y+my/md*sp*dt);
+    if(Math.abs(mx)>0.15) player.face=mx<0?-1:1;
+    player.walk+=dt*11;
+  }
+  collide(player); gateCross(player,px,py);
+  if(player.shoes>0)player.shoes-=dt;
+  if(player.hurtCd>0)player.hurtCd-=dt;
+
+  /* 被缠住检测 → Boss */
+  if(!stuckAnchor||wdist(player,stuckAnchor)>150){ stuckAnchor={x:player.x,y:player.y}; stuckT=0; }
+  else{
+    stuckT+=dt;
+    if(stuckT>6 && !boss){ summonBoss(); stuckT=0; }
+    else if(stuckT>3.5 && !boss) tip('⚠️ 被缠住了！再挪不出去 Boss 就来了！');
+  }
+
+  /* 玩家自动攻击 */
+  player.atkCd-=dt;
+  var target=null,td=1e9;
+  enemies.forEach(function(e){var d=wdist(player,e);if(d<td){td=d;target=e;}});
+  if(boss&&wdist(player,boss)<td){target=boss;td=wdist(player,boss);}
+  if(target&&td<105&&player.atkCd<=0){
+    player.atkCd=0.42;
+    target.hp-=26; target.hurt=0.15;
+    var dx=wdelta(target.x,player.x),dy=wdelta(target.y,player.y),dd=Math.hypot(dx,dy)||1;
+    target.x=wrap(target.x+dx/dd*34); target.y=wrap(target.y+dy/dd*34);
+    player.face=dx<0?-1:1;
+    beep(660,0.07,'square',0.05);
+    floatText(target.x,target.y-46,'-26','#ffe14a');
+    if(target.hp<=0){
+      if(target===boss){ bossDie(); }
+      else{
+        enemies.splice(enemies.indexOf(target),1);
+        kills++; spawnEnemy();
+        beep(880,0.12,'triangle',0.09);
+        if(drumGain) drumGain.gain.value=Math.min(0.9,0.15+kills*0.05);
+      }
+    }
+  }
+
+  /* 敌人 */
+  enemies.forEach(function(e){
+    var ex=e.x,ey=e.y;
+    var d=wdist(e,player), vx,vy;
+    if(d<760){ vx=wdelta(player.x,e.x); vy=wdelta(player.y,e.y); }
+    else{ e.wanderT-=dt; if(e.wanderT<0){e.wanderA=rand(0,6.28);e.wanderT=rand(1.5,3.5);}
+          vx=Math.cos(e.wanderA)*100; vy=Math.sin(e.wanderA)*100; }
+    var vd=Math.hypot(vx,vy)||1;
+    if(d>44){ e.x=wrap(e.x+vx/vd*e.speed*dt); e.y=wrap(e.y+vy/vd*e.speed*dt); e.walk+=dt*9; }
+    if(Math.abs(vx)>8)e.face=vx<0?-1:1;
+    collide(e); gateCross(e,ex,ey);
+    if(e.hurt>0)e.hurt-=dt;
+    e.atkCd-=dt;
+    if(d<58&&e.atkCd<=0){ e.atkCd=0.9; hurtPlayer(4); }
+  });
+
+  /* Boss */
+  if(boss) updateBoss(dt);
+
+  /* 闸门 */
+  gates.forEach(function(g){
+    if(g.closed>0){ g.closed-=dt; g.anim=Math.min(1,g.anim+dt*2.2); }
+    else g.anim=Math.max(0,g.anim-dt*1.6);
+  });
+
+  /* 道具 */
+  items.forEach(function(it){
+    if(it.taken)return;
+    if(wdist(player,it)<52){
+      it.taken=true;
+      if(it.kind==='shoes'){player.shoes=9;tip('👟 加速鞋！跑得飞快');}
+      if(it.kind==='shield'){player.shield=1;tip('🛡️ 盾牌！能挡一次 Boss 的打');}
+      if(it.kind==='heart'){player.hp=Math.min(player.maxhp,player.hp+35);tip('❤️ 回血 +35');}
+      if(it.kind==='bomb'){
+        tip('💣 炸弹！清掉一圈敌人'); shake=0.35; beep(90,0.4,'sawtooth',0.16);
+        var dead=enemies.filter(function(e){return wdist(player,e)<300;});
+        dead.forEach(function(e){enemies.splice(enemies.indexOf(e),1);kills++;spawnEnemy();});
+        if(boss&&wdist(player,boss)<300){boss.hp-=120;floatText(boss.x,boss.y-80,'-120','#ff9f43');
+          if(boss.hp<=0)bossDie();}
+        if(drumGain)drumGain.gain.value=Math.min(0.9,0.15+kills*0.05);
+      }
+      beep(990,0.14,'triangle',0.1);
+      setTimeout(function(){it.taken=false;it.x=rand(150,WORLD-150);it.y=rand(150,WORLD-150);},20000);
+    }
+  });
+
+  /* 钥匙 */
+  if(key&&wdist(player,key)<58){ win(); }
+
+  floats.forEach(function(f){f.t+=dt;f.y-=34*dt;});
+  floats=floats.filter(function(f){return f.t<0.9;});
+  if(shake>0)shake-=dt;
+
+  /* HUD */
+  document.getElementById('hpfill').style.width=Math.max(0,player.hp/player.maxhp*100)+'%';
+  document.getElementById('hpnum').textContent=Math.ceil(Math.max(0,player.hp));
+  document.getElementById('kills').textContent=kills;
+  var sec=((performance.now()-startT)/1000)|0;
+  document.getElementById('time').textContent=((sec/60)|0)+':'+('0'+(sec%60)).slice(-2);
+}
+function hurtPlayer(dmg){
+  if(player.hurtCd>0)return;
+  player.hurtCd=0.35;
+  if(player.shield>0&&dmg>=10){ player.shield=0; tip('🛡️ 盾牌挡下了！'); beep(520,0.15,'triangle',0.12); return; }
+  player.hp-=dmg; shake=Math.max(shake,0.18);
+  beep(160,0.14,'sawtooth',0.1);
+  floatText(player.x,player.y-56,'-'+dmg,'#ff6b6b');
+  if(player.hp<=0) lose();
+}
+function summonBoss(){
+  var def=BOSS_TYPES[bossCount%BOSS_TYPES.length]; bossCount++;
+  var near=null,nd=1e18;
+  spawns.forEach(function(s){var d=wdist(player,s);if(d<nd){nd=d;near=s;}});
+  boss={x:near.x,y:near.y,r:def.r,hp:def.hp,maxhp:def.hp,speed:def.speed,dmg:def.dmg,
+        name:def.name,img:def.type,scale:def.scale,gateTime:def.gateTime,
+        face:1,walk:0,atkCd:0,hurt:0,gateWait:0,gateTarget:null,specialT:4,rollA:0};
+  tip('👹 '+def.name+' 来了！快跑！');
+  beep(98,0.6,'sawtooth',0.18); shake=0.4;
+}
+function bossDie(){
+  tip('🎉 打倒了 '+boss.name+'！');
+  floatText(boss.x,boss.y-90,'Boss 倒下！','#4ade80');
+  beep(1046,0.35,'triangle',0.14);
+  boss=null; stuckAnchor=null; stuckT=0;
+}
+function updateBoss(dt){
+  var b=boss, bx=b.x, by=b.y;
+  b.specialT-=dt;
+  // 特殊本事
+  if(b.name==='召唤师 Boss'&&b.specialT<0){ b.specialT=5;
+    for(var i=0;i<4;i++)spawnEnemy(b); tip('👹 召唤师叫来了一堆小弟！'); }
+  if(b.name==='闸门怪'&&b.specialT<0){ b.specialT=6;
+    gates.forEach(function(g){ if(wdist(player,{x:g.cx,y:g.cy})<620&&g.closed<=0){g.closed=10;} });
+    tip('👹 闸门怪把附近的闸门都关上了！'); }
+  if(b.name==='影子 Boss'&&b.specialT<0){ b.specialT=8;
+    var near=null,nd=1e18;
+    spawns.forEach(function(s){var d=wdist(player,s);if(d<nd){nd=d;near=s;}});
+    b.x=near.x;b.y=near.y; tip('👹 影子 Boss 瞬移过来了！'); }
+  // 过闸门要挤：碰到关着的闸门就停下挤
+  var squeezing=false;
+  gates.forEach(function(g){
+    if(g.anim>0.55&&Math.abs(wdelta(b.x,g.cx))<b.r+26&&Math.abs(wdelta(b.y,g.cy))<b.r+26){
+      squeezing=true;
+      if(b.gateTarget!==g){b.gateTarget=g;b.gateWait=b.gateTime;}
+    }
+  });
+  if(squeezing&&b.gateTarget){
+    b.gateWait-=dt;
+    if(b.gateWait<=0){ b.gateTarget.closed=0; b.gateTarget.anim=0; b.gateTarget.count=0;
+      tip('👹 Boss 把闸门挤开了！'); b.gateTarget=null; shake=0.3; }
+    else if(((b.gateWait*2)|0)!==(((b.gateWait+dt)*2)|0))
+      floatText(b.x,b.y-b.r*2.2,'挤闸门 '+Math.ceil(b.gateWait),'#ffb3b3');
+    b.walk+=dt*4;
+    return;
+  }
+  b.gateTarget=null;
+  var dx=wdelta(player.x,b.x), dy=wdelta(player.y,b.y), d=Math.hypot(dx,dy)||1;
+  var keep = b.name==='召唤师 Boss' ? 240 : b.r+34;
+  if(d>keep){
+    b.x=wrap(b.x+dx/d*b.speed*dt); b.y=wrap(b.y+dy/d*b.speed*dt); b.walk+=dt*8;
+  }
+  if(Math.abs(dx)>8)b.face=dx<0?-1:1;
+  collide(b); gateCross(b,bx,by);
+  if(b.hurt>0)b.hurt-=dt;
+  b.atkCd-=dt;
+  if(d<b.r+52&&b.atkCd<=0){ b.atkCd=1.1; hurtPlayer(b.dmg); shake=0.3; }
+}
+function win(){
+  playing=false;
+  var sec=((performance.now()-startT)/1000)|0;
+  showOverlay('🔑 通关啦！','你拿到了钥匙！用时 '+((sec/60)|0)+' 分 '+(sec%60)+' 秒，打倒 '+kills+' 个敌人，Boss 来了 '+bossCount+' 次。','再玩一次');
+  beep(784,0.2,'triangle',0.14); setTimeout(function(){beep(1046,0.35,'triangle',0.14);},180);
+}
+function lose(){
+  playing=false;
+  showOverlay('💀 被缠住了…','你倒在了迷宫里，打倒了 '+kills+' 个敌人。记住：边打边跑，别停下！','再试一次');
+}
+function showOverlay(title,txt,btn){
+  var o=document.getElementById('overlay');
+  o.querySelector('h1').textContent=title;
+  o.querySelector('p').innerHTML=txt;
+  document.getElementById('startBtn').textContent=btn;
+  o.style.display='flex';
+}
+document.getElementById('startBtn').addEventListener('click',function(){
+  document.getElementById('overlay').style.display='none';
+  newGame(); playing=true; startMusic();
+  tip('🔑 跟着金色箭头找钥匙！');
+  fetch('/api/plays',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({game:'gate-maze'})}).catch(function(){});
+});
+
+/* ---------- 画 ---------- */
+function sx(x){ return W/2 + wdelta(x,player.x); }
+function sy(y){ return H/2 + wdelta(y,player.y); }
+function onScreen(x,y,m){ var a=sx(x),b=sy(y); return a>-m&&a<W+m&&b>-m&&b<H+m; }
+
+function draw(t){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(!player){ // 还没开始：画个背景
+    ctx.fillStyle='#24401f'; ctx.fillRect(0,0,W,H); return;
+  }
+  var shx=shake>0?rand(-7,7):0, shy=shake>0?rand(-7,7):0;
+  ctx.translate(shx,shy);
+  /* 草地 */
+  ctx.fillStyle='#3d6b2f'; ctx.fillRect(-10,-10,W+20,H+20);
+  var tile=170, ox=(-player.x%tile+tile)%tile, oy=(-player.y%tile+tile)%tile;
+  for(var i=-1;i<W/tile+1;i++)for(var j=-1;j<H/tile+1;j++){
+    var wx0=Math.floor(player.x/tile)+i, wy0=Math.floor(player.y/tile)+j;
+    if(((wx0+wy0)%2+2)%2===0){ ctx.fillStyle='rgba(255,255,255,0.045)';
+      ctx.fillRect(i*tile+ox-tile/2+W/2%tile*0, j*tile+oy, tile, tile); }
+  }
+  /* 院子地面色块 */
+  for(var gy=0;gy<GRID;gy++)for(var gx=0;gx<GRID;gx++){
+    var cx0=gx*CELL, cy0=gy*CELL;
+    if(!onScreen(cx0+CELL/2,cy0+CELL/2,CELL))continue;
+    ctx.fillStyle=((gx+gy)%2===0)?'rgba(255,235,170,0.05)':'rgba(0,40,0,0.07)';
+    ctx.fillRect(sx(cx0),sy(cy0),CELL,CELL);
+  }
+  /* 树（影子+树冠） */
+  trees.forEach(function(tr){
+    if(!onScreen(tr.x,tr.y,90))return;
+    var x=sx(tr.x),y=sy(tr.y),s=tr.s;
+    ctx.fillStyle='rgba(0,0,0,0.28)';
+    ctx.beginPath();ctx.ellipse(x+10*s,y+16*s,30*s,11*s,0,0,6.29);ctx.fill();
+    ctx.fillStyle='#6b4a2a';ctx.fillRect(x-4*s,y-6*s,8*s,24*s);
+    ctx.fillStyle=tr.pink?'#e88bb4':'#2e7d32';
+    [[0,-34,30],[-20,-16,22],[20,-16,22],[0,-14,26]].forEach(function(c){
+      ctx.beginPath();ctx.arc(x+c[0]*s,y+c[1]*s,c[2]*s,0,6.29);ctx.fill();});
+    ctx.fillStyle=tr.pink?'rgba(255,255,255,0.35)':'rgba(140,230,140,0.30)';
+    ctx.beginPath();ctx.arc(x-9*s,y-40*s,15*s,0,6.29);ctx.fill();
+  });
+  /* Boss 出生点 */
+  spawns.forEach(function(s){
+    if(!onScreen(s.x,s.y,80))return;
+    var x=sx(s.x),y=sy(s.y),pu=1+Math.sin(t*3+s.x)*0.12;
+    ctx.fillStyle='rgba(120,40,200,0.30)';
+    ctx.beginPath();ctx.ellipse(x,y,44*pu,17*pu,0,0,6.29);ctx.fill();
+    ctx.strokeStyle='rgba(190,120,255,0.85)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(x,y,44*pu,17*pu,0,0,6.29);ctx.stroke();
+    ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('👹',x,y-26*pu);
+  });
+  /* 墙 */
+  walls.forEach(function(s){
+    var mx=(s.x1+s.x2)/2,my=(s.y1+s.y2)/2;
+    if(!onScreen(mx,my,CELL*0.7))return;
+    var x1=sx(s.x1),y1=sy(s.y1),x2=sx(s.x2),y2=sy(s.y2);
+    ctx.strokeStyle='rgba(0,0,0,0.30)';ctx.lineWidth=30;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x1+7,y1+12);ctx.lineTo(x2+7,y2+12);ctx.stroke();
+    ctx.strokeStyle='#8a6a4a';ctx.lineWidth=24;
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    ctx.strokeStyle='#a8845c';ctx.lineWidth=15;
+    ctx.beginPath();ctx.moveTo(x1,y1-3);ctx.lineTo(x2,y2-3);ctx.stroke();
+    ctx.strokeStyle='rgba(70,45,25,0.55)';ctx.lineWidth=3;
+    var len=Math.hypot(x2-x1,y2-y1),n=Math.floor(len/46);
+    for(var k=1;k<n;k++){var f=k/n;
+      ctx.beginPath();
+      if(s.y1===s.y2){ctx.moveTo(x1+(x2-x1)*f,y1-11);ctx.lineTo(x1+(x2-x1)*f,y1+11);}
+      else{ctx.moveTo(x1-11,y1+(y2-y1)*f);ctx.lineTo(x1+11,y1+(y2-y1)*f);}
+      ctx.stroke();}
+  });
+  /* 闸门 */
+  gates.forEach(function(g){
+    if(!onScreen(g.cx,g.cy,240))return;
+    var x=sx(g.cx),y=sy(g.cy);
+    // 门柱
+    [[g.x1,g.y1],[g.x2,g.y2]].forEach(function(p){
+      var px2=sx(p[0]),py2=sy(p[1]);
+      ctx.fillStyle='rgba(0,0,0,0.3)';
+      ctx.beginPath();ctx.ellipse(px2+5,py2+14,17,7,0,0,6.29);ctx.fill();
+      ctx.fillStyle='#5d4037';ctx.fillRect(px2-10,py2-34,20,48);
+      ctx.fillStyle='#795548';ctx.fillRect(px2-13,py2-42,26,12);
+    });
+    // 栅栏（anim 关合）
+    if(g.anim>0.03){
+      var n=6;
+      for(var k=0;k<n;k++){
+        var f=(k+0.5)/n, bx,by;
+        if(g.horiz){bx=sx(g.x1+(g.x2-g.x1)*f);by=y;}
+        else{bx=x;by=sy(g.y1+(g.y2-g.y1)*f);}
+        var hh=64*g.anim;
+        ctx.fillStyle='rgba(0,0,0,0.28)';
+        ctx.beginPath();ctx.ellipse(bx+4,by+12,9,4,0,0,6.29);ctx.fill();
+        ctx.fillStyle='#455a64';ctx.fillRect(bx-5,by-hh+14,10,hh);
+        ctx.fillStyle='#78909c';
+        ctx.beginPath();ctx.moveTo(bx-7,by-hh+14);ctx.lineTo(bx,by-hh);ctx.lineTo(bx+7,by-hh+14);ctx.fill();
+      }
+      ctx.fillStyle='#37474f';
+      if(g.horiz)ctx.fillRect(sx(g.x1),y-30*g.anim+8,sx(g.x2)-sx(g.x1),9);
+      else ctx.fillRect(x-5,sy(g.y1),10,sy(g.y2)-sy(g.y1));
+    }
+    // 计数牌
+    if(g.closed>0){
+      ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+      ctx.fillStyle='rgba(0,0,0,0.55)';
+      var txt='🚧 '+Math.ceil(g.closed)+'s';
+      ctx.fillRect(x-32,y-66,64,22);
+      ctx.fillStyle='#ffb3b3';ctx.fillText(txt,x,y-50);
+    }else if(g.count>0){
+      ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+      ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(x-26,y-64,52,20);
+      ctx.fillStyle=g.count>=7?'#ff9f43':'#fff';
+      ctx.fillText(g.count+' / 10',x,y-49);
+    }
+  });
+  /* 道具 */
+  var ICON={shoes:'👟',shield:'🛡️',bomb:'💣',heart:'❤️'};
+  items.forEach(function(it){
+    if(it.taken||!onScreen(it.x,it.y,70))return;
+    var x=sx(it.x),y=sy(it.y)+Math.sin(t*3+it.bob)*5;
+    ctx.fillStyle='rgba(0,0,0,0.3)';
+    ctx.beginPath();ctx.ellipse(x,y+20,20,7,0,0,6.29);ctx.fill();
+    ctx.fillStyle='rgba(255,225,74,0.30)';
+    ctx.beginPath();ctx.arc(x,y,27,0,6.29);ctx.fill();
+    ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText(ICON[it.kind],x,y+11);
+  });
+  /* 钥匙 */
+  if(key&&onScreen(key.x,key.y,90)){
+    var kx=sx(key.x),ky=sy(key.y)+Math.sin(t*3.4)*7;
+    var gl=ctx.createRadialGradient(kx,ky,4,kx,ky,64);
+    gl.addColorStop(0,'rgba(255,225,74,0.75)');gl.addColorStop(1,'rgba(255,225,74,0)');
+    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(kx,ky,64,0,6.29);ctx.fill();
+    ctx.font='46px sans-serif';ctx.textAlign='center';ctx.fillText('🔑',kx,ky+16);
+  }
+  /* 人物（按 y 排序，影子+走路摇摆） */
+  var chars=enemies.map(function(e){return{e:e,kind:'enemy'};});
+  if(boss)chars.push({e:boss,kind:'boss'});
+  chars.push({e:player,kind:'player'});
+  chars.sort(function(a,b){return wdelta(a.e.y,player.y)-wdelta(b.e.y,player.y);});
+  chars.forEach(function(c){
+    var e=c.e;
+    if(c.kind!=='player'&&!onScreen(e.x,e.y,150))return;
+    var x=sx(e.x),y=sy(e.y);
+    var scale=c.kind==='boss'?e.scale:(c.kind==='player'?1.06:0.92);
+    var h=86*scale, bob=Math.abs(Math.sin(e.walk))*7*scale;
+    var tilt=Math.sin(e.walk)*0.07;
+    // 影子
+    ctx.fillStyle='rgba(0,0,0,0.34)';
+    ctx.beginPath();ctx.ellipse(x+6*scale,y+8,26*scale,9*scale,0,0,6.29);ctx.fill();
+    if(c.kind==='player'){
+      ctx.strokeStyle=player.shield>0?'rgba(80,200,255,0.95)':'rgba(255,225,74,0.9)';
+      ctx.lineWidth=3.5;
+      ctx.beginPath();ctx.ellipse(x,y+8,32,12,0,0,6.29);ctx.stroke();
+    }
+    var img=IMG[c.kind==='player'?'assassin':e.img];
+    ctx.save();
+    ctx.translate(x,y-bob);
+    ctx.rotate(tilt*(e.face||1));
+    ctx.scale(e.face||1,1);
+    if(e.hurt>0)ctx.globalAlpha=0.55;
+    if(img&&img.complete&&img.naturalWidth){
+      var w=h*img.naturalWidth/img.naturalHeight;
+      ctx.drawImage(img,-w/2,-h,w,h);
+    }else{
+      ctx.font=h*0.8+'px sans-serif';ctx.textAlign='center';
+      ctx.fillText(c.kind==='boss'?'👹':'🧑',0,0);
+    }
+    ctx.restore();
+    // 血条
+    if(c.kind==='boss'){
+      ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(x-52,y-h-30,104,11);
+      ctx.fillStyle='#e53935';ctx.fillRect(x-50,y-h-28,100*Math.max(0,e.hp/e.maxhp),7);
+      ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+      ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=3;
+      ctx.strokeText('👹 '+e.name,x,y-h-38);ctx.fillText('👹 '+e.name,x,y-h-38);
+    }else if(c.kind==='enemy'&&e.hp<22){
+      ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(x-20,y-h-14,40,6);
+      ctx.fillStyle='#ef5350';ctx.fillRect(x-19,y-h-13,38*Math.max(0,e.hp/22),4);
+    }
+  });
+  /* 飘字 */
+  ctx.font='bold 17px sans-serif';ctx.textAlign='center';
+  floats.forEach(function(f){
+    if(!onScreen(f.x,f.y,80))return;
+    ctx.globalAlpha=1-f.t/0.9;
+    ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=3;
+    ctx.strokeText(f.txt,sx(f.x),sy(f.y));
+    ctx.fillStyle=f.color;ctx.fillText(f.txt,sx(f.x),sy(f.y));
+    ctx.globalAlpha=1;
+  });
+  /* 钥匙方向箭头 */
+  if(key&&playing){
+    var dx=wdelta(key.x,player.x),dy=wdelta(key.y,player.y),d=Math.hypot(dx,dy);
+    if(d>420){
+      var a=Math.atan2(dy,dx), ax=W/2+Math.cos(a)*Math.min(W,H)*0.36, ay=H/2+Math.sin(a)*Math.min(W,H)*0.36;
+      ctx.save();ctx.translate(ax,ay);ctx.rotate(a);
+      ctx.fillStyle='rgba(255,225,74,0.92)';
+      ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-12,-13);ctx.lineTo(-12,13);ctx.closePath();ctx.fill();
+      ctx.restore();
+      ctx.font='22px sans-serif';ctx.textAlign='center';
+      ctx.fillText('🔑',ax-Math.cos(a)*34,ay-Math.sin(a)*34+8);
+    }
+  }
+  /* 被缠住警告圈 */
+  if(playing&&!boss&&stuckT>2.5){
+    ctx.strokeStyle='rgba(255,60,60,'+(0.5+Math.sin(t*10)*0.35)+')';
+    ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(W/2,H/2,150,0,6.29);ctx.stroke();
+  }
+}
+</script>
+</body>
+</html>

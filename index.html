@@ -625,7 +625,7 @@
   <div class="grid">
     <a class="tile c1 t1" href="/games/castle-card/"><img class="cover" src="/games/castle-card/img/cover.png?v=3" alt="城堡卡牌攻防战"><div class="top">🏰 城堡卡牌攻防战</div><div class="plays" id="plays-castle-card">TOP1 · 玩过 0 次</div></a>
     <a class="tile c12 t12" id="newestTile" href="/games/castle-card/"></a>
-    <div class="tile c2 t2"><div class="top">TOP2</div><div class="plays">玩过 0 次</div></div>
+    <a class="tile c2 t2" href="/games/gate-maze/"><img class="cover" src="/games/gate-maze/img/cover.png" alt="绕圈闸门迷宫"><div class="top">🌀 绕圈闸门迷宫</div><div class="plays" id="plays-gate-maze">TOP2 · 玩过 0 次</div></a>
     <div class="tile c3 t3"><div class="top">TOP3</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c4 t4"><div class="top">TOP4</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c5 t5"><div class="top">TOP5</div><div class="plays">玩过 0 次</div></div>
@@ -666,12 +666,15 @@
   fetch('/api/plays').then(function(r){return r.json();}).then(function(d){
     var n = (d.counts && d.counts['castle-card']) || 0;
     document.getElementById('plays-castle-card').textContent = 'TOP1 · 玩过 ' + n + ' 次';
+    var n2 = (d.counts && d.counts['gate-maze']) || 0;
+    document.getElementById('plays-gate-maze').textContent = 'TOP2 · 玩过 ' + n2 + ' 次';
   }).catch(function(){});
 </script>
 <script>
 (function(){
   var GAMES = [
-    {id:'castle-card', name:'🏰 城堡卡牌攻防战', url:'/games/castle-card/', cover:'/games/castle-card/img/cover.png?v=3', launched:'2026-12-09'}
+    {id:'castle-card', name:'🏰 城堡卡牌攻防战', url:'/games/castle-card/', cover:'/games/castle-card/img/cover.png?v=3', launched:'2026-12-09'},
+    {id:'gate-maze', name:'🌀 绕圈闸门迷宫', url:'/games/gate-maze/', cover:'/games/gate-maze/img/cover.png', launched:'2026-12-10'}
   ];
   var now = Date.now(), twoWeeks = 14*24*3600*1000;
   var fresh = GAMES.filter(function(g){ return now - new Date(g.launched+'T00:00:00+08:00').getTime() < twoWeeks; })
