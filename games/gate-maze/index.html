@@ -73,9 +73,9 @@ function buildMap(){
   // 每个院子四边：墙段 + 一道闸门（随机位置），相邻院子共用边只建一次
   for(var gy=0;gy<GRID;gy++)for(var gx=0;gx<GRID;gx++){
     // 右边（竖墙）
-    if(Math.random()<0.9) addWallWithGate(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
+    if(Math.random()<0.97) addWallWithGate(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
     // 下边（横墙）
-    if(Math.random()<0.9) addWallWithGate(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
+    if(Math.random()<0.97) addWallWithGate(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
   }
   // 死路口：三面有墙的格子（到了前面就复活一个 Boss）
   var wallSet={};
@@ -107,7 +107,7 @@ function buildMap(){
   for(var k=0;k<260;k++) trees.push({x:rand(0,WORLD),y:rand(0,WORLD),s:rand(0.7,1.3),pink:Math.random()<0.18});
 }
 function addWallWithGate(x1,y1,x2,y2){
-  var horiz = y1===y2, len=CELL, gateW=104;
+  var horiz = y1===y2, len=CELL, gateW=88;
   var gp = rand(0.25,0.75); // 闸门中心位置比例
   var g0 = gp*len-gateW/2, g1 = gp*len+gateW/2;
   function seg(a,b){
@@ -612,11 +612,11 @@ function draw(t){
     var mx=(s.x1+s.x2)/2,my=(s.y1+s.y2)/2;
     if(!onScreen(mx,my,CELL*0.7))return;
     var x1=sx(s.x1),y1=sy(s.y1),x2=sx(s.x2),y2=sy(s.y2);
-    ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=34;ctx.lineCap='round';
+    ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=40;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(x1+7,y1+12);ctx.lineTo(x2+7,y2+12);ctx.stroke();
-    ctx.strokeStyle='#0c0c10';ctx.lineWidth=27;
+    ctx.strokeStyle='#0c0c10';ctx.lineWidth=33;
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-    ctx.strokeStyle='#1d1d26';ctx.lineWidth=17;
+    ctx.strokeStyle='#23232f';ctx.lineWidth=21;
     ctx.beginPath();ctx.moveTo(x1,y1-3);ctx.lineTo(x2,y2-3);ctx.stroke();
     ctx.strokeStyle='rgba(120,130,170,0.28)';ctx.lineWidth=3;
     var len=Math.hypot(x2-x1,y2-y1),n=Math.floor(len/46);
@@ -635,8 +635,8 @@ function draw(t){
       var px2=sx(p[0]),py2=sy(p[1]);
       ctx.fillStyle='rgba(0,0,0,0.3)';
       ctx.beginPath();ctx.ellipse(px2+5,py2+14,17,7,0,0,6.29);ctx.fill();
-      ctx.fillStyle='#5d4037';ctx.fillRect(px2-10,py2-34,20,48);
-      ctx.fillStyle='#795548';ctx.fillRect(px2-13,py2-42,26,12);
+      ctx.fillStyle='#17171f';ctx.fillRect(px2-7,py2-26,14,40);
+      ctx.fillStyle='#262633';ctx.fillRect(px2-9,py2-33,18,10);
     });
     // 栅栏（anim 关合）
     if(g.anim>0.03){
