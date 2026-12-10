@@ -1213,9 +1213,10 @@ function refreshFire(){
   olds.forEach(function(c){ fxGroup.remove(c); });
   Object.keys(state.fire).forEach(function(k){
     var parts = k.split(','), x = +parts[0], y = +parts[1];
-    var f = makeFlame(1.15);
+    var onHouse = terrainAt(x,y)==='house';
+    var f = makeFlame(onHouse ? 1.7 : 1.15);
     f.userData.fireTile = true;
-    f.position.set(wx(x), terrainAt(x,y)==='house'?1.5:0, wz(y));
+    f.position.set(wx(x), onHouse ? 2.75 : 0, wz(y));
     fxGroup.add(f);
   });
 }
