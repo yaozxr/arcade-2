@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>绕圈闸门迷宫</title>
+<title>轮回</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;background:#0b0b10;font-family:"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none}
@@ -37,7 +37,7 @@
 <button id="atkBtn">⚔️<br>攻击</button>
 <a id="home" href="/">🏠 首页</a>
 <div id="overlay">
-  <h1>🌀 绕圈闸门迷宫</h1>
+  <h1>🌀 轮回</h1>
   <p>地图是绕圈的：走出上边从下边回来，走出左边从右边回来。<br>
   一大堆菜敌人会围上来缠住你；闸门过满 <b>10 个人</b>就关上，过一会儿再开。<br>
   找到地图里的 <b>🔑 钥匙</b> 就通关。被缠住挪不出去，<b>Boss</b> 就会从最近的出生点来找你！<br>
@@ -46,7 +46,7 @@
 </div>
 <script>
 'use strict';
-/* ===== 绕圈闸门迷宫（遥遥 2026-12-10 设计，饼干亲自做） ===== */
+/* ===== 轮回（遥遥 2026-12-10 设计，饼干亲自做） ===== */
 var WORLD = 5100;              // 全速跑绕一圈约 30 秒
 var CELL = 170, GRID = 30;     // 30x30 个小院子：走一个身位就是岔路口和闸门
 var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
