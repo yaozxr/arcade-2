@@ -653,8 +653,32 @@ function addProp(t, x, y){
     var floor2 = new THREE.Mesh(new THREE.BoxGeometry(0.72,0.44,0.72), texMat(logTex(),1.4,1));
     floor2.position.y = 0.9; floor2.castShadow = floor2.receiveShadow = true; g.add(floor2);
     box(0.8,0.07,0.8,0x7a4a21,0,0.69,0,g); // 楼层隔板
-    var roof = new THREE.Mesh(new THREE.ConeGeometry(0.74,0.58,4), texMat(shingleTex(),2.2,1.4));
-    roof.position.y = 1.42; roof.rotation.y = Math.PI/4; roof.castShadow = true; g.add(roof);
+    // 人字屋顶：两块有厚度的斜面 + 山墙 + 屋脊，檐口挑出
+    var gableShape = new THREE.Shape();
+    gableShape.moveTo(-0.36,0); gableShape.lineTo(0.36,0); gableShape.lineTo(0,0.42); gableShape.closePath();
+    [-0.36, 0.3].forEach(function(gz){
+      var gable = new THREE.Mesh(new THREE.ExtrudeGeometry(gableShape,{depth:0.06,bevelEnabled:false}), texMat(logTex(),1.2,0.8));
+      gable.position.set(0, 1.12, gz); gable.castShadow = true; g.add(gable);
+    });
+    [-1,1].forEach(function(sd){
+      var slope = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.055,1.06), texMat(shingleTex(),1.6,2.2));
+      slope.position.set(sd*0.27, 1.36, 0);
+      slope.rotation.z = -sd*0.72;
+      slope.castShadow = slope.receiveShadow = true; g.add(slope);
+      var eave = box(0.06,0.09,1.06,0x7a3b26,sd*0.53,1.14,0,g); // 檐口收边
+    });
+    var ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,1.08,8), mat(0x8a3b26));
+    ridge.rotation.x = Math.PI/2; ridge.position.y = 1.56; ridge.castShadow = true; g.add(ridge);
+    // 门框 + 台阶 + 窗下花箱
+    box(0.34,0.54,0.04,0x7a4a21,0,0.42,0.435,g);
+    box(0.4,0.07,0.22,0x9a8a7a,0,0.1,0.56,g);
+    [[-0.27],[0.27]].forEach(function(p){
+      box(0.26,0.09,0.1,0x8a5a2e,p[0],0.3,0.48,g);
+      [-0.07,0,0.07].forEach(function(dx,fi){
+        var fl = new THREE.Mesh(new THREE.SphereGeometry(0.035,8,7), mat([0xff8fab,0xffd166,0xc39bd3][fi],0.6));
+        fl.position.set(p[0]+dx,0.37,0.48); g.add(fl);
+      });
+    });
     box(0.14,0.4,0.14,0x9a8a7a,0.24,1.5,-0.18,g); // 烟囱
     smokeSources.push(new THREE.Vector3(wx(x)+0.5+0.39, 2.85, wz(y)+0.5-0.29));
     var eaveShadow = new THREE.Mesh(new THREE.BoxGeometry(0.94,0.05,0.94),
@@ -775,17 +799,296 @@ function addProp(t, x, y){
   g.userData = {x:x, y:y, prop:true};
   propGroup.add(g);
 }
-/* ---------- 小人：好看的人物图片立牌，正常比例 ---------- */
+/* ---------- 小人：3D 建模（照着人物图的颜色和标志物建） ---------- */
+function part(parent, geo, color, x, y, z, rough){
+  var m = new THREE.Mesh(geo, mat(color, rough===undefined?0.75:rough));
+  m.position.set(x||0, y||0, z||0);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
+}
+function limb(parent, x, y, z, len, r, color, rz, rx){
+  var g = new THREE.Group(); g.position.set(x,y,z);
+  var m = part(g, new THREE.CylinderGeometry(r*0.8, r, len, 9), color, 0, -len/2, 0);
+  g.rotation.z = rz||0; g.rotation.x = rx||0;
+  parent.add(g);
+  return g;
+}
+function makeSword(len, bladeCol, guardCol){
+  var g = new THREE.Group();
+  var blade = part(g, new THREE.CylinderGeometry(0.001, 0.045, len, 4), bladeCol, 0, len/2+0.09, 0, 0.35);
+  blade.scale.z = 0.32; blade.rotation.y = Math.PI/4;
+  part(g, new THREE.BoxGeometry(0.2, 0.035, 0.06), guardCol, 0, 0.08, 0, 0.4);
+  part(g, new THREE.CylinderGeometry(0.028, 0.028, 0.13, 8), 0x5f3d1e, 0, 0, 0);
+  part(g, new THREE.SphereGeometry(0.045, 10, 8), guardCol, 0, -0.085, 0, 0.4);
+  return g;
+}
+function makeStaff(len, orbCol, crystal){
+  var g = new THREE.Group();
+  part(g, new THREE.CylinderGeometry(0.026, 0.034, len, 8), 0x7a4a21, 0, len/2-0.25, 0);
+  var orb;
+  if (crystal) orb = part(g, new THREE.OctahedronGeometry(0.11), orbCol, 0, len-0.12, 0, 0.25);
+  else orb = part(g, new THREE.SphereGeometry(0.1, 14, 12), orbCol, 0, len-0.14, 0, 0.25);
+  orb.material.emissive = new THREE.Color(orbCol);
+  orb.material.emissiveIntensity = 0.85;
+  var claw = part(g, new THREE.TorusGeometry(0.1, 0.022, 8, 18, Math.PI*1.3), 0x8a5a2e, 0, len-0.2, 0, 0.5);
+  claw.rotation.z = Math.PI*0.85;
+  return g;
+}
+function makeShield(w, h, faceCol, rimCol, round){
+  var g = new THREE.Group();
+  var shape = new THREE.Shape();
+  if (round){
+    var disc = part(g, new THREE.CylinderGeometry(w/2, w/2, 0.05, 24), faceCol, 0, 0, 0, 0.5);
+    disc.rotation.x = Math.PI/2;
+    var rim = part(g, new THREE.TorusGeometry(w/2, 0.03, 8, 28), rimCol, 0, 0, 0.02, 0.4);
+    part(g, new THREE.SphereGeometry(0.07, 12, 10), rimCol, 0, 0, 0.05, 0.35);
+  } else {
+    shape.moveTo(-w/2, h/2); shape.lineTo(w/2, h/2); shape.lineTo(w/2, -h*0.08);
+    shape.quadraticCurveTo(w/2, -h*0.38, 0, -h/2);
+    shape.quadraticCurveTo(-w/2, -h*0.38, -w/2, -h*0.08);
+    shape.closePath();
+    var geo = new THREE.ExtrudeGeometry(shape, {depth:0.055, bevelEnabled:true, bevelThickness:0.02, bevelSize:0.02, bevelSegments:2});
+    var body = part(g, geo, faceCol, 0, 0, -0.03, 0.45);
+    var inner = part(g, geo.clone(), rimCol, 0, 0, -0.055, 0.4);
+    inner.scale.set(1.09, 1.07, 0.6);
+  }
+  return g;
+}
+var HERO_LOOK = {
+  giant:    {skin:0xf2c49b, main:0xb8c2cc, trim:0xd9a441, legs:0x9aa6b2, boots:0x8a95a2, hair:null,       hat:'plume',  weapon:'bigsword', shield:'big',  armor:true},
+  assassin: {skin:0xf6d7c3, main:0x3a3f4a, trim:0x7c3aed, legs:0x2e323c, boots:0x23262e, hair:0x23232e,  hat:'hood',   weapon:'daggers',  shield:null,   cloak:0x2a2e38, robe:true},
+  enlarger: {skin:0xffe3d0, main:0xf4a7c3, trim:0xe56b9f, legs:0xf4a7c3, boots:0xe56b9f, hair:0xf2a0bb,  hat:'witch',  weapon:'crystal',  shield:null,   robe:true},
+  archer:   {skin:0xf2c49b, main:0x5da244, trim:0x8a5a2e, legs:0x6b7a3f, boots:0x7a4a21, hair:0x5f3d1e,  hat:'cap',    weapon:'bow',      shield:null,   cloak:0x4c8a38},
+  shield:   {skin:0xf2c49b, main:0x5b84b8, trim:0x3d5a80, legs:0x4a6f9e, boots:0x3d5a80, hair:null,       hat:'helm',   weapon:'sword',    shield:'blue', armor:true},
+  archmage: {skin:0xf2c49b, main:0x7c3aed, trim:0xd9a441, legs:0x6d28d9, boots:0x5b21b6, hair:0xf3f4f6,  hat:'wizard', weapon:'purpleorb',shield:null,   robe:true, beard:true},
+  healer:   {skin:0xffe3d0, main:0xf8fafc, trim:0xd9a441, legs:0xf1f5f9, boots:0x8a5a2e, hair:0x8a5a2e,  hat:'whitehood',weapon:'goldorb',shield:null,   robe:true, cross:true},
+  catapult: {skin:0xf2c49b, main:0x9a6a35, trim:0x6e4525, legs:0x8a5a2e, boots:0x6e4525, hair:0x4a2c14,  hat:'aviator',weapon:'wrench',   shield:null},
+  summoner: {skin:0xf2c49b, main:0x5b21b6, trim:0x22d3ee, legs:0x4c1d95, boots:0x3b1478, hair:0x2e1a12,  hat:'hood2',  weapon:'blueorb',  shield:null,   cloak:0x4c1d95, robe:true},
+  infantry: {skin:0xf2c49b, main:0x6b8f3f, trim:0x8a5a2e, legs:0x5a7a35, boots:0x7a4a21, hair:0x3a2a18,  hat:'kettle', weapon:'sword',    shield:'round'}
+};
+function buildHeroModel(type){
+  var L = HERO_LOOK[type] || HERO_LOOK.infantry;
+  var g = new THREE.Group();
+  // 腿和靴子
+  [-0.11, 0.11].forEach(function(dx){
+    part(g, new THREE.CylinderGeometry(0.075, 0.09, 0.34, 9), L.legs, dx, 0.24, 0);
+    var boot = part(g, new THREE.SphereGeometry(0.1, 12, 10), L.boots, dx, 0.07, 0.045);
+    boot.scale.set(0.95, 0.72, 1.5);
+    part(g, new THREE.CylinderGeometry(0.095, 0.105, 0.12, 10), L.boots, dx, 0.16, 0);
+  });
+  // 袍子下摆 / 裙甲
+  if (L.robe){
+    var skirt = part(g, new THREE.CylinderGeometry(0.2, 0.34, 0.52, 14), L.main, 0, 0.42, 0);
+    skirt.scale.z = 0.85;
+    var hem = part(g, new THREE.TorusGeometry(0.325, 0.022, 8, 22), L.trim, 0, 0.18, 0, 0.5);
+    hem.rotation.x = Math.PI/2; hem.scale.y = 0.85;
+  } else if (L.armor){
+    var fauld = part(g, new THREE.CylinderGeometry(0.23, 0.3, 0.24, 12), L.main, 0, 0.52, 0, 0.45);
+    fauld.scale.z = 0.82;
+  }
+  // 躯干
+  var torso = part(g, new THREE.CylinderGeometry(0.175, 0.225, 0.44, 14), L.main, 0, 0.82, 0, L.armor?0.4:0.75);
+  torso.scale.z = 0.8;
+  var chest = part(g, new THREE.SphereGeometry(0.2, 14, 12), L.main, 0, 0.97, 0.01, L.armor?0.4:0.75);
+  chest.scale.set(1.05, 0.82, 0.78);
+  // 腰带
+  var belt = part(g, new THREE.CylinderGeometry(0.232, 0.238, 0.09, 14), 0x6e4525, 0, 0.63, 0);
+  belt.scale.z = 0.82;
+  part(g, new THREE.BoxGeometry(0.09, 0.07, 0.03), 0xd9a441, 0, 0.63, 0.19, 0.4);
+  if (L.cross){
+    part(g, new THREE.BoxGeometry(0.05, 0.17, 0.02), 0xdc2626, 0, 0.92, 0.165, 0.6);
+    part(g, new THREE.BoxGeometry(0.13, 0.05, 0.02), 0xdc2626, 0, 0.95, 0.165, 0.6);
+  }
+  if (type==='assassin'){ // 紫围巾
+    var scarf = part(g, new THREE.TorusGeometry(0.16, 0.07, 10, 18), L.trim, 0, 1.06, 0.02, 0.85);
+    scarf.rotation.x = Math.PI/2 - 0.25;
+  }
+  if (L.cloak){
+    var cloak = part(g, new THREE.CylinderGeometry(0.16, 0.42, 0.95, 14, 1, true), L.cloak, 0, 0.62, -0.13, 0.9);
+    cloak.scale.z = 0.62;
+    cloak.material.side = THREE.DoubleSide;
+  }
+  // 肩甲
+  if (L.armor || type==='infantry'){
+    [-0.24, 0.24].forEach(function(dx){
+      var pad = part(g, new THREE.SphereGeometry(0.13, 12, 10), L.armor?L.main:0x8a5a2e, dx, 1.02, 0, 0.45);
+      pad.scale.set(1, 0.8, 1);
+    });
+  }
+  // 胳膊：右手拿武器举着，左手垂下/拿盾
+  var armR = limb(g, 0.26, 1.0, 0.02, 0.34, 0.065, L.main, -0.5, -0.35);
+  part(armR, new THREE.SphereGeometry(0.07, 10, 8), L.skin, 0, -0.36, 0);
+  var armL = limb(g, -0.26, 1.0, 0.02, 0.34, 0.065, L.main, 0.42, -0.15);
+  part(armL, new THREE.SphereGeometry(0.07, 10, 8), L.skin, 0, -0.36, 0);
+  // 武器（挂在右手上）
+  var handR = new THREE.Group();
+  handR.position.set(0.42, 0.72, 0.16);
+  g.add(handR);
+  if (L.weapon==='bigsword' || L.weapon==='sword'){
+    var sw = makeSword(L.weapon==='bigsword'?0.78:0.6, 0xd7dee6, 0xd9a441);
+    sw.rotation.z = -0.5; sw.rotation.x = 0.25;
+    handR.add(sw);
+  } else if (L.weapon==='daggers'){
+    var d1 = makeSword(0.34, 0xd7dee6, 0x3a3f4a); d1.rotation.z = -0.9; handR.add(d1);
+    var handL = new THREE.Group(); handL.position.set(-0.42, 0.7, 0.12); g.add(handL);
+    var d2 = makeSword(0.34, 0xd7dee6, 0x3a3f4a); d2.rotation.z = 0.9; handL.add(d2);
+  } else if (L.weapon==='bow'){
+    var bow = new THREE.Group();
+    var arc = part(bow, new THREE.TorusGeometry(0.42, 0.028, 8, 22, Math.PI*0.95), 0x8a5a2e, 0, 0, 0);
+    arc.rotation.z = Math.PI*0.52;
+    var string = part(bow, new THREE.CylinderGeometry(0.006, 0.006, 0.78, 5), 0xf3f4f6, -0.13, 0, 0, 0.6);
+    var arrow = part(bow, new THREE.CylinderGeometry(0.012, 0.012, 0.62, 6), 0xa8845c, 0.05, 0.02, 0.03);
+    arrow.rotation.z = Math.PI/2;
+    var tip = part(bow, new THREE.ConeGeometry(0.03, 0.09, 8), 0xd7dee6, 0.39, 0.02, 0.03, 0.35);
+    tip.rotation.z = -Math.PI/2;
+    bow.position.set(-0.4, 0.82, 0.2);
+    g.add(bow);
+    // 箭袋
+    var quiver = part(g, new THREE.CylinderGeometry(0.07, 0.085, 0.34, 10), 0x8a5a2e, -0.2, 0.95, -0.2);
+    quiver.rotation.z = 0.35;
+    for (var qi=0; qi<3; qi++){
+      var qa = part(g, new THREE.CylinderGeometry(0.008, 0.008, 0.3, 5), 0xa8845c, -0.27+qi*0.05, 1.22, -0.2);
+      qa.rotation.z = 0.35;
+      part(g, new THREE.ConeGeometry(0.028, 0.07, 6), 0x5da244, -0.32+qi*0.05, 1.38, -0.2);
+    }
+  } else if (L.weapon==='wrench'){
+    var wr = new THREE.Group();
+    part(wr, new THREE.BoxGeometry(0.055, 0.42, 0.03), 0xb8c2cc, 0, 0.1, 0, 0.35);
+    var jaw = part(wr, new THREE.TorusGeometry(0.085, 0.038, 8, 16, Math.PI*1.45), 0xb8c2cc, 0, 0.36, 0, 0.35);
+    jaw.rotation.z = Math.PI*0.78;
+    wr.rotation.z = -0.35;
+    handR.add(wr);
+  } else { // 法杖类
+    var orbCols = {crystal:0xf472b6, purpleorb:0xa855f7, goldorb:0xfbbf24, blueorb:0x22d3ee};
+    var staff = makeStaff(1.35, orbCols[L.weapon]||0x22d3ee, L.weapon==='crystal');
+    staff.rotation.z = 0.06;
+    handR.position.set(0.4, 0.62, 0.14);
+    handR.add(staff);
+  }
+  // 盾牌（左手边）
+  if (L.shield){
+    var sh;
+    if (L.shield==='big') sh = makeShield(0.52, 0.72, 0xb8c2cc, 0xd9a441, false);
+    else if (L.shield==='blue'){
+      sh = makeShield(0.54, 0.74, 0x5b84b8, 0x8a95a2, false);
+      part(sh, new THREE.BoxGeometry(0.2, 0.2, 0.03), 0xd7dee6, 0, 0.05, 0.06, 0.5);
+      [-0.08, 0, 0.08].forEach(function(dx){ part(sh, new THREE.BoxGeometry(0.05, 0.08, 0.03), 0xd7dee6, dx, 0.18, 0.06, 0.5); });
+    }
+    else sh = makeShield(0.46, 0.46, 0x5da244, 0xb8c2cc, true);
+    sh.position.set(-0.44, 0.72, 0.14);
+    sh.rotation.y = 0.35;
+    g.add(sh);
+  }
+  // 头
+  var head = new THREE.Group();
+  head.position.set(0, 1.24, 0);
+  g.add(head);
+  part(head, new THREE.SphereGeometry(0.2, 18, 14), L.skin, 0, 0, 0, 0.65);
+  [-0.072, 0.072].forEach(function(dx){
+    var eye = part(head, new THREE.SphereGeometry(0.026, 10, 8), 0x2a1c10, dx, 0.015, 0.185, 0.4);
+    eye.scale.z = 0.55;
+    part(head, new THREE.SphereGeometry(0.009, 8, 6), 0xffffff, dx+0.008, 0.028, 0.2, 0.3);
+  });
+  var smile = part(head, new THREE.TorusGeometry(0.045, 0.011, 8, 14, Math.PI*0.8), 0x9a5a3a, 0, -0.055, 0.185, 0.6);
+  smile.rotation.z = Math.PI*1.1;
+  [-0.125, 0.125].forEach(function(dx){
+    var cheek = part(head, new THREE.SphereGeometry(0.032, 10, 8), 0xf6a5a5, dx, -0.045, 0.155, 0.8);
+    cheek.scale.set(1, 0.7, 0.4);
+  });
+  if (L.beard){
+    var beard = part(head, new THREE.ConeGeometry(0.15, 0.52, 12), 0xf3f4f6, 0, -0.3, 0.1, 0.9);
+    beard.rotation.x = 0.12; beard.scale.z = 0.72;
+    [-0.07, 0.07].forEach(function(dx){
+      var brow = part(head, new THREE.BoxGeometry(0.07, 0.02, 0.02), 0xf3f4f6, dx, 0.075, 0.19, 0.9);
+      brow.rotation.z = dx<0?0.25:-0.25;
+    });
+  }
+  if (L.hair && L.hat!=='hood' && L.hat!=='hood2' && L.hat!=='whitehood'){
+    var hairBack = part(head, new THREE.SphereGeometry(0.21, 16, 12), L.hair, 0, 0.03, -0.045, 0.85);
+    hairBack.scale.set(1, 1.05, 0.92);
+    if (type==='enlarger'){
+      [-0.19, 0.19].forEach(function(dx){
+        var lock = part(head, new THREE.CylinderGeometry(0.055, 0.035, 0.42, 9), L.hair, dx, -0.24, 0.02, 0.85);
+        lock.rotation.z = dx<0?0.12:-0.12;
+      });
+    }
+  }
+  // 帽子 / 头盔 / 兜帽
+  if (L.hat==='plume' || L.hat==='helm' || L.hat==='kettle'){
+    var helmCol = L.hat==='helm' ? 0x5b84b8 : 0xb8c2cc;
+    var dome = part(head, new THREE.SphereGeometry(0.225, 18, 12, 0, Math.PI*2, 0, Math.PI*0.62), helmCol, 0, 0.03, 0, 0.35);
+    part(head, new THREE.TorusGeometry(0.218, 0.028, 8, 22), L.hat==='plume'?0xd9a441:helmCol, 0, 0.075, 0, 0.4).rotation.x = Math.PI/2;
+    if (L.hat==='kettle'){
+      var brim = part(head, new THREE.CylinderGeometry(0.3, 0.32, 0.03, 20), helmCol, 0, 0.06, 0, 0.4);
+      part(head, new THREE.ConeGeometry(0.05, 0.12, 10), helmCol, 0, 0.3, 0, 0.4);
+    }
+    if (L.hat==='plume'){
+      for (var pi=0; pi<5; pi++){
+        var feather = part(head, new THREE.ConeGeometry(0.055, 0.55-pi*0.05, 8), 0xdc2626, 0, 0.34, -0.05-pi*0.09, 0.85);
+        feather.rotation.x = -0.9-pi*0.16;
+        feather.scale.x = 0.45;
+      }
+    }
+    if (L.hat==='helm'){
+      part(head, new THREE.BoxGeometry(0.05, 0.16, 0.03), helmCol, 0, -0.02, 0.2, 0.4);
+    }
+  } else if (L.hat==='witch' || L.hat==='wizard'){
+    var hatCol = L.hat==='witch' ? 0xf4a7c3 : 0x7c3aed;
+    part(head, new THREE.CylinderGeometry(0.34, 0.37, 0.035, 22), hatCol, 0, 0.13, 0, 0.8);
+    var cone = part(head, new THREE.ConeGeometry(0.21, 0.52, 16), hatCol, 0.02, 0.38, 0, 0.8);
+    cone.rotation.z = -0.14;
+    var tip = part(head, new THREE.ConeGeometry(0.09, 0.26, 12), hatCol, 0.14, 0.62, 0, 0.8);
+    tip.rotation.z = -0.85;
+    var band = part(head, new THREE.CylinderGeometry(0.215, 0.225, 0.07, 16), L.trim, 0.01, 0.17, 0, 0.6);
+    band.rotation.z = -0.05;
+  } else if (L.hat==='hood' || L.hat==='hood2' || L.hat==='whitehood'){
+    var hoodCol = L.hat==='whitehood' ? 0xf8fafc : (L.hat==='hood' ? 0x3a3f4a : 0x5b21b6);
+    var hood = part(head, new THREE.SphereGeometry(0.26, 18, 14), hoodCol, 0, 0.05, -0.07, 0.85);
+    hood.scale.set(1, 1.12, 1);
+    var hoodPoint = part(head, new THREE.ConeGeometry(0.13, 0.3, 12), hoodCol, 0, 0.3, -0.14, 0.85);
+    hoodPoint.rotation.x = -0.55;
+    if (L.hair){
+      var fringe = part(head, new THREE.SphereGeometry(0.205, 16, 12), L.hair, 0, 0.06, 0.01, 0.85);
+      fringe.scale.set(0.92, 0.75, 0.85);
+    }
+  } else if (L.hat==='cap'){
+    var cap = part(head, new THREE.SphereGeometry(0.225, 18, 12, 0, Math.PI*2, 0, Math.PI*0.55), 0x5da244, 0, 0.045, 0, 0.8);
+    var peak = part(head, new THREE.CylinderGeometry(0.16, 0.18, 0.03, 16), 0x4c8a38, 0, 0.1, 0.2, 0.8);
+    peak.scale.z = 0.75;
+    part(head, new THREE.SphereGeometry(0.035, 10, 8), 0x4c8a38, 0, 0.26, 0, 0.8);
+  } else if (L.hat==='aviator'){
+    var acap = part(head, new THREE.SphereGeometry(0.23, 18, 12, 0, Math.PI*2, 0, Math.PI*0.6), 0x8a5a2e, 0, 0.04, -0.01, 0.8);
+    [-0.21, 0.21].forEach(function(dx){
+      part(head, new THREE.BoxGeometry(0.05, 0.2, 0.14), 0x8a5a2e, dx, -0.06, 0, 0.8);
+    });
+    [-0.085, 0.085].forEach(function(dx){
+      var gog = part(head, new THREE.TorusGeometry(0.062, 0.024, 8, 18), 0x6e4525, dx, 0.17, 0.17, 0.5);
+      var lens = part(head, new THREE.CircleGeometry(0.055, 16), 0x9adbe8, dx, 0.17, 0.175, 0.2);
+    });
+    part(head, new THREE.BoxGeometry(0.05, 0.03, 0.03), 0x6e4525, 0, 0.17, 0.18, 0.5);
+  }
+  return g;
+}
+function setDark(p){
+  if (!p.body) return;
+  p.body.traverse(function(m){
+    if (m.isMesh && m.material && m.material.color){
+      if (!m.userData.origCol) m.userData.origCol = m.material.color.getHex();
+      var c = new THREE.Color(m.userData.origCol);
+      c.multiplyScalar(0.45); c.lerp(new THREE.Color(0x6d28d9), 0.35);
+      m.material.color.copy(c);
+    }
+  });
+}
 function makePerson(p){
   var g = new THREE.Group();
   var height = p.type==='giant' ? 1.68 : 1.34;
-  var tex = heroTex[p.type];
-  var spr = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, alphaTest:0.06, depthTest:false}));
-  spr.renderOrder = 20 + p.y;
-  spr.center.set(0.5, 0);
-  spr.scale.set(height, height, 1);
-  spr.position.y = 0.03;
-  g.add(spr);
+  var body = buildHeroModel(p.type);
+  body.scale.setScalar(height/1.44);
+  body.position.y = 0.03;
+  body.rotation.y = p.side==='blue' ? Math.PI : 0;
+  g.add(body);
   var sideCol = p.side==='blue' ? 0x2563eb : 0xdc2626;
   var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.36,20),
     new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.28}));
@@ -795,14 +1098,15 @@ function makePerson(p){
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.045; g.add(ring);
   var hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.56,0.09),
     new THREE.MeshBasicMaterial({color:0x222222, transparent:true, opacity:0.65, depthTest:false}));
-  hpBg.position.y = height+0.3; hpBg.renderOrder = 10; g.add(hpBg);
+  hpBg.position.y = height+0.42; hpBg.renderOrder = 10; g.add(hpBg);
   var hpFg = new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.06),
     new THREE.MeshBasicMaterial({color:0x4ade80, depthTest:false}));
-  hpFg.position.set(0,height+0.3,0.001); hpFg.renderOrder = 11; g.add(hpFg);
+  hpFg.position.set(0,height+0.42,0.001); hpFg.renderOrder = 11; g.add(hpFg);
   g.userData = {pieceId:p.id};
-  p.mesh = g; p.body = spr; p.baseHeight = height;
+  p.mesh = g; p.body = body; p.baseHeight = height;
   p.parts = {hpFg:hpFg, hpBg:hpBg, ring:ring};
   p.flip = 1;
+  if (p.dark) setDark(p);
   return g;
 }
 function makeSiegeMesh(p){
@@ -868,10 +1172,9 @@ function refreshPieces(){
       positionPiece(p, true);
     }
     if (p.big && p.body){
-      var bh = (p.baseHeight||1.38)*1.55;
-      p.body.scale.set(bh*(p.flip||1), bh, 1);
+      p.body.scale.setScalar(((p.baseHeight||1.34)/1.44)*1.55);
     }
-    if (p.dark && p.body && p.body.material) p.body.material.color.set(0x555566);
+    if (p.dark && p.body && !p.darkApplied){ p.darkApplied = true; setDark(p); }
     updateHpBar(p);
     refreshFlame(p);
   });
@@ -959,7 +1262,7 @@ function tick(){
     }
     if (p.body && !p.animating && p.type!=='siege'){
       p.body.position.y = 0.03 + Math.abs(Math.sin(now*2.2 + p.id*1.7))*0.035;
-      if (p.body.material) p.body.material.rotation = Math.sin(now*1.8 + p.id)*0.03;
+      p.body.rotation.z = Math.sin(now*1.8 + p.id)*0.03;
     }
     var bf = p.mesh.getObjectByName('burnFlame');
     if (bf) bf.scale.setScalar(1 + Math.sin(now*13+p.id)*0.14);
@@ -1072,11 +1375,8 @@ function burstFx(pos, color, n){
 function faceToward(p, x, y){
   if (p.body && p.type!=='siege'){
     var dx = wx(x) - p.mesh.position.x;
-    if (Math.abs(dx) > 0.05){
-      p.flip = dx < 0 ? -1 : 1;
-      var h = Math.abs(p.body.scale.y);
-      p.body.scale.x = h * p.flip;
-    }
+    if (Math.abs(dx) > 0.05) p.flip = dx < 0 ? -1 : 1;
+    p.body.rotation.y = Math.atan2(wx(x)-p.mesh.position.x, wz(y)-p.mesh.position.z);
   } else if (p.mesh) {
     p.mesh.rotation.y = Math.atan2(wx(x)-p.mesh.position.x, wz(y)-p.mesh.position.z);
   }
@@ -1240,10 +1540,10 @@ async function animateMove(p, path){
     await tween(0.3, function(k){
       p.mesh.position.lerpVectors(from, to, k);
       p.mesh.position.y += Math.abs(Math.sin(k*Math.PI*2))*0.14;
-      if (p.body && p.body.material && p.type!=='siege')
-        p.body.material.rotation = Math.sin(k*Math.PI*4)*0.09;
+      if (p.body && p.type!=='siege')
+        p.body.rotation.z = Math.sin(k*Math.PI*4)*0.09;
     });
-    if (p.body && p.body.material) p.body.material.rotation = 0;
+    if (p.body) p.body.rotation.z = 0;
   }
   positionPiece(p, true);
   p.animating = false;
@@ -1283,7 +1583,7 @@ async function attackPiece(p, q){
   var d = TYPES[p.type];
   var meshFrom = p.mesh.position.clone();
   var toward = new THREE.Vector3(wx(q.x), meshFrom.y, wz(q.y));
-  function tilt(v){ if (p.body && p.body.material && p.type!=='siege') p.body.material.rotation = v*(p.flip||1); }
+  function tilt(v){ if (p.body && p.type!=='siege') p.body.rotation.z = v*(p.flip||1); }
   if (p.type==='archer'){
     floatText(from, '🏹 拉弓…', '#a7f3d0');
     var nock = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.7,6), mat(0xd9a441));
@@ -1493,7 +1793,7 @@ async function playCard(card, side, target){
   } else if (card==='dark'){
     var q = pieceAt(target.x,target.y);
     q.dark = true; q.maxHp += 2; q.hp += 2;
-    if (q.body && q.body.material) q.body.material.color.set(0x9a7bb8);
+    q.darkApplied = true; setDark(q);
     updateHpBar(q);
     burstFx(pieceWorldPos(q), 0xa855f7, 20);
     floatText(pieceWorldPos(q), '😈 黑化！打人更狠', '#c4b5fd');
