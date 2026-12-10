@@ -1546,10 +1546,10 @@ async function animateMove(p, path){
     await tween(0.3, function(k){
       p.mesh.position.lerpVectors(from, to, k);
       p.mesh.position.y += Math.abs(Math.sin(k*Math.PI*2))*0.14;
-      if (p.body && p.type!=='siege')
-        p.body.rotation.z = Math.sin(k*Math.PI*4)*0.09;
+      if (p.body && p.body.material && p.type!=='siege')
+        p.body.material.rotation = Math.sin(k*Math.PI*4)*0.09;
     });
-    if (p.body) p.body.rotation.z = 0;
+    if (p.body && p.body.material) p.body.material.rotation = 0;
   }
   positionPiece(p, true);
   p.animating = false;
