@@ -67,7 +67,7 @@ var IMG={};
 });
 
 /* ---------- 地图：墙 + 闸门 ---------- */
-var walls=[], gates=[], spawns=[], items=[], trees=[], deadEnds=[];
+var walls=[], gates=[], spawns=[], items=[], trees=[], deadEnds=[], portals=[], portalCd=0;
 function buildMap(){
   walls=[]; gates=[]; spawns=[]; items=[]; trees=[]; deadEnds=[];
   // 每个院子四边：墙段 + 一道闸门（随机位置），相邻院子共用边只建一次
@@ -410,8 +410,8 @@ function update(dt){
   if(portalCd<=0){
     for(var poi=0;poi<portals.length;poi++){
       var po=portals[poi];
-      if(Math.hypot(wrapD(player.x-po.x),wrapD(player.y-po.y))<42){
-        var cands=portals.filter(function(q){return q!==po && Math.hypot(wrapD(q.x-key.x),wrapD(q.y-key.y))>800;});
+      if(Math.hypot(wdelta(player.x-po.x),wdelta(player.y-po.y))<42){
+        var cands=portals.filter(function(q){return q!==po && Math.hypot(wdelta(q.x-key.x),wdelta(q.y-key.y))>800;});
         if(cands.length){
           var dest=cands[Math.floor(Math.random()*cands.length)];
           player.x=dest.x; player.y=dest.y; portalCd=2;
