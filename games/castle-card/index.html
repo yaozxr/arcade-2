@@ -92,6 +92,9 @@
     background:rgba(20,16,40,.75);color:#fff;cursor:pointer;font-family:inherit}
   .mapBtn small{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:2px}
   .mapBtn.picked{border-color:#ffe14a;background:rgba(90,70,10,.85)}
+.floatText{position:fixed;transform:translate(-50%,-50%);font-weight:800;font-size:19px;text-shadow:0 2px 6px rgba(0,0,0,.8);pointer-events:none;z-index:40;animation:floatUp 1.15s ease-out forwards}
+@keyframes floatUp{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-56px}}
+#floats{position:fixed;inset:0;pointer-events:none;z-index:40}
 </style>
 </head>
 <body>
@@ -109,6 +112,7 @@
 <div id="log"></div>
 <div id="abilities"></div>
 <div id="hand"></div>
+<div id="floats"></div>
 <div class="overlay" id="startOverlay">
   <h1>🏰 城堡卡牌攻防战</h1>
   <p>两边各有 10 位英雄和一个老巢。<br>
@@ -2138,7 +2142,7 @@ function floatText(worldPos, text, color){
   el.className = 'floatText';
   el.textContent = text;
   el.style.color = color || '#fff';
-  document.getElementById('floats').appendChild(el);
+  var fl=document.getElementById('floats'); if(!fl){el.remove();return;} fl.appendChild(el);
   var v = worldPos.clone().project(camera);
   el.style.left = ((v.x*0.5+0.5)*innerWidth) + 'px';
   el.style.top = ((-v.y*0.5+0.5)*innerHeight) + 'px';
