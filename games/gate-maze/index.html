@@ -397,15 +397,7 @@ function update(dt){
     }
   });
 
-  /* 死路口：到了前面就复活一个 Boss */
-  deadEnds.forEach(function(de){
-    if(de.used)return;
-    if(wdist(player,de)<86){
-      de.used=true;
-      summonBossAt(wrap(player.x+player.dirX*230),wrap(player.y+player.dirY*230));
-      tip('⚠️ 死路口！前面复活了一个 Boss！');
-    }
-  });
+  /* Boss 只在被困住的时候出现（死路口不复活） */
   /* 钥匙 */
   if(key&&wdist(player,key)<58){ win(); }
 
