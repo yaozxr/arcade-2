@@ -104,7 +104,7 @@ function buildMap(){
   portals=[];
   for(var pi=0;pi<14;pi++){
     var px3=(Math.floor(Math.random()*GRID)+0.5)*CELL, py3=(Math.floor(Math.random()*GRID)+0.5)*CELL;
-    if(Math.hypot(px3-key.x,py3-key.y)<700) continue;
+    if(key&&Math.hypot(px3-key.x,py3-key.y)<700) continue;
     portals.push({x:px3,y:py3,ph:Math.random()*6});
   }
   // Boss 出生点：散布全图
