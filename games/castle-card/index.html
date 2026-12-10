@@ -3265,7 +3265,6 @@ async function aiTurn(){
       if (!bestMove || score>bestMove.score) bestMove = {p:p, m:m, score:score};
     });
   });
-  logMsg('🤖 电脑想好了：'+(bestMove?('让 '+TYPES[bestMove.p.type].name+' 走到 '+bestMove.m.x+','+bestMove.m.y):'没地方可走'));
   if (bestMove){
     var p2 = bestMove.p;
     p2.movedDist = bestMove.m.steps;
