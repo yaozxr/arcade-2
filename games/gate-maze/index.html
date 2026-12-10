@@ -6,7 +6,7 @@
 <title>绕圈闸门迷宫</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;background:#1a2b1a;font-family:"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0b10;font-family:"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:#fff;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.7);font-size:15px;font-weight:700}
   #hud .box{background:rgba(0,0,0,.38);border:2px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 12px}
@@ -18,7 +18,9 @@
   #overlay p{font-size:16px;line-height:1.75;max-width:520px;color:#e7f5e7}
   #overlay button{margin-top:22px;font-size:21px;font-weight:800;padding:14px 44px;border:none;border-radius:18px;background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff;box-shadow:0 6px 0 #14532d;cursor:pointer}
   #overlay button:active{transform:translateY(4px);box-shadow:0 2px 0 #14532d}
-  #home{position:absolute;bottom:12px;right:12px;color:#fff;background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.3);border-radius:12px;padding:7px 13px;text-decoration:none;font-weight:700;z-index:4}
+  #home{position:absolute;bottom:140px;right:12px;color:#fff;background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.3);border-radius:12px;padding:7px 13px;text-decoration:none;font-weight:700;z-index:4}
+  #atkBtn{position:absolute;bottom:30px;right:26px;width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,120,120,.8);background:radial-gradient(circle at 35% 30%,#b91c1c,#450a0a);color:#fff;font-size:19px;font-weight:800;z-index:4;box-shadow:0 8px 22px rgba(0,0,0,.65);cursor:pointer}
+  #atkBtn:active{transform:scale(.93)}
   #joy{position:absolute;bottom:26px;left:26px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);z-index:4;display:none}
   #joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45);transform:translate(-50%,-50%)}
 </style>
@@ -32,20 +34,21 @@
 </div>
 <div id="tip"></div>
 <div id="joy"><div id="joyKnob"></div></div>
+<button id="atkBtn">⚔️<br>攻击</button>
 <a id="home" href="/">🏠 首页</a>
 <div id="overlay">
   <h1>🌀 绕圈闸门迷宫</h1>
   <p>地图是绕圈的：走出上边从下边回来，走出左边从右边回来。<br>
   一大堆菜敌人会围上来缠住你；闸门过满 <b>10 个人</b>就关上，过一会儿再开。<br>
   找到地图里的 <b>🔑 钥匙</b> 就通关。被缠住挪不出去，<b>Boss</b> 就会从最近的出生点来找你！<br>
-  操作：拖动屏幕 / WASD 走路，靠近敌人自动打。</p>
+  操作：拖动屏幕 / WASD 走路，按右下角 ⚔️ 攻击打前面的敌人（空格也行）。墙是黑的，闸门密密麻麻，走一个身位就是岔路口。</p>
   <button id="startBtn">开始逃亡</button>
 </div>
 <script>
 'use strict';
 /* ===== 绕圈闸门迷宫（遥遥 2026-12-10 设计，饼干亲自做） ===== */
 var WORLD = 5100;              // 全速跑绕一圈约 30 秒
-var CELL = 510, GRID = 10;     // 10x10 个院子
+var CELL = 170, GRID = 30;     // 30x30 个小院子：走一个身位就是岔路口和闸门
 var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 var W=0,H=0,DPR=1;
 function resize(){ DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
@@ -70,9 +73,9 @@ function buildMap(){
   // 每个院子四边：墙段 + 一道闸门（随机位置），相邻院子共用边只建一次
   for(var gy=0;gy<GRID;gy++)for(var gx=0;gx<GRID;gx++){
     // 右边（竖墙）
-    if(Math.random()<0.82) addWallWithGate(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
+    if(Math.random()<0.9) addWallWithGate(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
     // 下边（横墙）
-    if(Math.random()<0.82) addWallWithGate(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
+    if(Math.random()<0.9) addWallWithGate(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
   }
   // Boss 出生点：散布全图
   for(var i=0;i<14;i++) spawns.push({x:rand(200,WORLD-200),y:rand(200,WORLD-200)});
@@ -83,7 +86,7 @@ function buildMap(){
   for(var k=0;k<260;k++) trees.push({x:rand(0,WORLD),y:rand(0,WORLD),s:rand(0.7,1.3),pink:Math.random()<0.18});
 }
 function addWallWithGate(x1,y1,x2,y2){
-  var horiz = y1===y2, len=CELL, gateW=120;
+  var horiz = y1===y2, len=CELL, gateW=104;
   var gp = rand(0.25,0.75); // 闸门中心位置比例
   var g0 = gp*len-gateW/2, g1 = gp*len+gateW/2;
   function seg(a,b){
@@ -114,11 +117,11 @@ var BOSS_TYPES=[
 function newGame(){
   buildMap();
   player={x:WORLD/2,y:WORLD/2,r:24,hp:100,maxhp:100,speed:175,face:1,walk:0,moving:false,
-          atkCd:0,shield:0,shoes:0,hurtCd:0};
+          atkCd:0,shield:0,shoes:0,hurtCd:0,dirX:0,dirY:1,swing:0};
   enemies=[]; boss=null; kills=0; bossCount=0; stuckAnchor=null; stuckT=0; floats=[];
   // 钥匙放远一点
   do{ key={x:rand(300,WORLD-300),y:rand(300,WORLD-300)}; }while(wdist(key,player)<1700);
-  for(var i=0;i<90;i++) spawnEnemy();
+  for(var i=0;i<150;i++) spawnEnemy();
   startT=performance.now();
   document.getElementById('goal').textContent='🔑 找到钥匙！';
 }
@@ -306,6 +309,7 @@ function update(dt){
     player.x=wrap(player.x+mx/md*sp*dt);
     player.y=wrap(player.y+my/md*sp*dt);
     if(Math.abs(mx)>0.15) player.face=mx<0?-1:1;
+    player.dirX=mx/md; player.dirY=my/md;
     player.walk+=dt*11;
   }
   collide(player); gateCross(player,px,py);
@@ -320,29 +324,9 @@ function update(dt){
     else if(stuckT>3.5 && !boss) tip('⚠️ 被缠住了！再挪不出去 Boss 就来了！');
   }
 
-  /* 玩家自动攻击 */
+  /* 攻击冷却 */
   player.atkCd-=dt;
-  var target=null,td=1e9;
-  enemies.forEach(function(e){var d=wdist(player,e);if(d<td){td=d;target=e;}});
-  if(boss&&wdist(player,boss)<td){target=boss;td=wdist(player,boss);}
-  if(target&&td<105&&player.atkCd<=0){
-    player.atkCd=0.42;
-    target.hp-=26; target.hurt=0.15;
-    var dx=wdelta(target.x,player.x),dy=wdelta(target.y,player.y),dd=Math.hypot(dx,dy)||1;
-    target.x=wrap(target.x+dx/dd*34); target.y=wrap(target.y+dy/dd*34);
-    player.face=dx<0?-1:1;
-    beep(660,0.07,'square',0.05);
-    floatText(target.x,target.y-46,'-26','#ffe14a');
-    if(target.hp<=0){
-      if(target===boss){ bossDie(); }
-      else{
-        enemies.splice(enemies.indexOf(target),1);
-        kills++; spawnEnemy();
-        beep(880,0.12,'triangle',0.09);
-        if(drumGain) drumGain.gain.value=Math.min(0.9,0.15+kills*0.05);
-      }
-    }
-  }
+  if(player.swing>0)player.swing-=dt;
 
   /* 敌人 */
   enemies.forEach(function(e){
@@ -404,6 +388,32 @@ function update(dt){
   var sec=((performance.now()-startT)/1000)|0;
   document.getElementById('time').textContent=((sec/60)|0)+':'+('0'+(sec%60)).slice(-2);
 }
+function doAttack(){
+  if(!playing||player.atkCd>0)return;
+  player.atkCd=0.38; player.swing=0.22;
+  beep(520,0.08,'square',0.06);
+  var hitAny=false;
+  var all=enemies.slice(); if(boss)all.push(boss);
+  all.forEach(function(e){
+    var dx=wdelta(e.x,player.x), dy=wdelta(e.y,player.y), d=Math.hypot(dx,dy);
+    if(d>128+e.r) return;
+    var dot=(dx*player.dirX+dy*player.dirY)/(d||1);
+    if(dot<0.25) return; // 只打前面的
+    hitAny=true;
+    e.hp-=30; e.hurt=0.15;
+    e.x=wrap(e.x+dx/(d||1)*46); e.y=wrap(e.y+dy/(d||1)*46);
+    floatText(e.x,e.y-46,'-30','#ffe14a');
+    if(e.hp<=0){
+      if(e===boss) bossDie();
+      else{ enemies.splice(enemies.indexOf(e),1); kills++; spawnEnemy();
+        beep(880,0.12,'triangle',0.09);
+        if(drumGain)drumGain.gain.value=Math.min(0.9,0.15+kills*0.05); }
+    }
+  });
+  if(hitAny) beep(740,0.09,'square',0.08);
+}
+document.getElementById('atkBtn').addEventListener('pointerdown',function(e){e.preventDefault();doAttack();});
+addEventListener('keydown',function(e){ if(e.key===' '||e.key.toLowerCase()==='j') doAttack(); });
 function hurtPlayer(dmg){
   if(player.hurtCd>0)return;
   player.hurtCd=0.35;
@@ -504,23 +514,23 @@ function onScreen(x,y,m){ var a=sx(x),b=sy(y); return a>-m&&a<W+m&&b>-m&&b<H+m; 
 function draw(t){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   if(!player){ // 还没开始：画个背景
-    ctx.fillStyle='#24401f'; ctx.fillRect(0,0,W,H); return;
+    ctx.fillStyle='#14141c'; ctx.fillRect(0,0,W,H); return;
   }
   var shx=shake>0?rand(-7,7):0, shy=shake>0?rand(-7,7):0;
   ctx.translate(shx,shy);
   /* 草地 */
-  ctx.fillStyle='#3d6b2f'; ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.fillStyle='#23232b'; ctx.fillRect(-10,-10,W+20,H+20);
   var tile=170, ox=(-player.x%tile+tile)%tile, oy=(-player.y%tile+tile)%tile;
   for(var i=-1;i<W/tile+1;i++)for(var j=-1;j<H/tile+1;j++){
     var wx0=Math.floor(player.x/tile)+i, wy0=Math.floor(player.y/tile)+j;
-    if(((wx0+wy0)%2+2)%2===0){ ctx.fillStyle='rgba(255,255,255,0.045)';
+    if(((wx0+wy0)%2+2)%2===0){ ctx.fillStyle='rgba(255,255,255,0.05)';
       ctx.fillRect(i*tile+ox-tile/2+W/2%tile*0, j*tile+oy, tile, tile); }
   }
   /* 院子地面色块 */
   for(var gy=0;gy<GRID;gy++)for(var gx=0;gx<GRID;gx++){
     var cx0=gx*CELL, cy0=gy*CELL;
     if(!onScreen(cx0+CELL/2,cy0+CELL/2,CELL))continue;
-    ctx.fillStyle=((gx+gy)%2===0)?'rgba(255,235,170,0.05)':'rgba(0,40,0,0.07)';
+    ctx.fillStyle=((gx+gy)%2===0)?'rgba(180,190,220,0.045)':'rgba(0,0,0,0.16)';
     ctx.fillRect(sx(cx0),sy(cy0),CELL,CELL);
   }
   /* 树（影子+树冠） */
@@ -530,10 +540,10 @@ function draw(t){
     ctx.fillStyle='rgba(0,0,0,0.28)';
     ctx.beginPath();ctx.ellipse(x+10*s,y+16*s,30*s,11*s,0,0,6.29);ctx.fill();
     ctx.fillStyle='#6b4a2a';ctx.fillRect(x-4*s,y-6*s,8*s,24*s);
-    ctx.fillStyle=tr.pink?'#e88bb4':'#2e7d32';
+    ctx.fillStyle=tr.pink?'#5e4a63':'#1e3324';
     [[0,-34,30],[-20,-16,22],[20,-16,22],[0,-14,26]].forEach(function(c){
       ctx.beginPath();ctx.arc(x+c[0]*s,y+c[1]*s,c[2]*s,0,6.29);ctx.fill();});
-    ctx.fillStyle=tr.pink?'rgba(255,255,255,0.35)':'rgba(140,230,140,0.30)';
+    ctx.fillStyle='rgba(160,180,220,0.16)';
     ctx.beginPath();ctx.arc(x-9*s,y-40*s,15*s,0,6.29);ctx.fill();
   });
   /* Boss 出生点 */
@@ -551,13 +561,13 @@ function draw(t){
     var mx=(s.x1+s.x2)/2,my=(s.y1+s.y2)/2;
     if(!onScreen(mx,my,CELL*0.7))return;
     var x1=sx(s.x1),y1=sy(s.y1),x2=sx(s.x2),y2=sy(s.y2);
-    ctx.strokeStyle='rgba(0,0,0,0.30)';ctx.lineWidth=30;ctx.lineCap='round';
+    ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=34;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(x1+7,y1+12);ctx.lineTo(x2+7,y2+12);ctx.stroke();
-    ctx.strokeStyle='#8a6a4a';ctx.lineWidth=24;
+    ctx.strokeStyle='#0c0c10';ctx.lineWidth=27;
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-    ctx.strokeStyle='#a8845c';ctx.lineWidth=15;
+    ctx.strokeStyle='#1d1d26';ctx.lineWidth=17;
     ctx.beginPath();ctx.moveTo(x1,y1-3);ctx.lineTo(x2,y2-3);ctx.stroke();
-    ctx.strokeStyle='rgba(70,45,25,0.55)';ctx.lineWidth=3;
+    ctx.strokeStyle='rgba(120,130,170,0.28)';ctx.lineWidth=3;
     var len=Math.hypot(x2-x1,y2-y1),n=Math.floor(len/46);
     for(var k=1;k<n;k++){var f=k/n;
       ctx.beginPath();
@@ -697,6 +707,20 @@ function draw(t){
       ctx.fillText('🔑',ax-Math.cos(a)*34,ay-Math.sin(a)*34+8);
     }
   }
+  /* 挥砍弧光 */
+  if(player.swing>0){
+    var sa=Math.atan2(player.dirY,player.dirX), sp=1-player.swing/0.22;
+    ctx.save();ctx.translate(W/2,H/2-30);ctx.rotate(sa-1.1+sp*2.2);
+    ctx.fillStyle='rgba(255,240,180,'+(0.85-sp*0.6)+')';
+    ctx.beginPath();ctx.moveTo(26,0);ctx.lineTo(118,-17);ctx.lineTo(132,0);ctx.lineTo(118,17);ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+  /* 黑暗压迫：四周黑下来，只亮身边一圈 */
+  var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.30,W/2,H/2,Math.max(W,H)*0.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(0.62,'rgba(2,2,8,0.42)');
+  vg.addColorStop(1,'rgba(0,0,4,0.88)');
+  ctx.fillStyle=vg;ctx.fillRect(-10,-10,W+20,H+20);
   /* 被缠住警告圈 */
   if(playing&&!boss&&stuckT>2.5){
     ctx.strokeStyle='rgba(255,60,60,'+(0.5+Math.sin(t*10)*0.35)+')';
