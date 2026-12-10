@@ -67,15 +67,36 @@ var IMG={};
 });
 
 /* ---------- 地图：墙 + 闸门 ---------- */
-var walls=[], gates=[], spawns=[], items=[], trees=[];
+var walls=[], gates=[], spawns=[], items=[], trees=[], deadEnds=[];
 function buildMap(){
-  walls=[]; gates=[]; spawns=[]; items=[]; trees=[];
+  walls=[]; gates=[]; spawns=[]; items=[]; trees=[]; deadEnds=[];
   // 每个院子四边：墙段 + 一道闸门（随机位置），相邻院子共用边只建一次
   for(var gy=0;gy<GRID;gy++)for(var gx=0;gx<GRID;gx++){
     // 右边（竖墙）
     if(Math.random()<0.9) addWallWithGate(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
     // 下边（横墙）
     if(Math.random()<0.9) addWallWithGate(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
+  }
+  // 死路口：三面有墙的格子（到了前面就复活一个 Boss）
+  var wallSet={};
+  walls.forEach(function(w){ wallSet[w.x1+','+w.y1+','+w.x2+','+w.y2]=1; });
+  function hasWall(x1,y1,x2,y2){
+    return walls.some(function(w){
+      return (Math.abs(w.x1-x1)<2&&Math.abs(w.y1-y1)<2&&Math.abs(w.x2-x2)<200&&Math.abs(w.y2-y2)<200)||
+             (Math.abs(w.x1-x2)<200&&Math.abs(w.y1-y2)<200&&Math.abs(w.x2-x1)<2&&Math.abs(w.y2-y1)<2);
+    });
+  }
+  for(var dy2=0;dy2<GRID;dy2++)for(var dx2=0;dx2<GRID;dx2++){
+    var cx=dx2*CELL, cy=dy2*CELL, cnt=0;
+    // 四边有没有墙段（粗查：墙段中点落在边上）
+    [[cx+CELL/2,cy],[cx+CELL/2,cy+CELL],[cx,cy+CELL/2],[cx+CELL,cy+CELL/2]].forEach(function(pt){
+      var found=walls.some(function(w){
+        var mx=(w.x1+w.x2)/2,my=(w.y1+w.y2)/2;
+        return Math.abs(mx-pt[0])<CELL*0.6&&Math.abs(my-pt[1])<26||Math.abs(my-pt[1])<CELL*0.6&&Math.abs(mx-pt[0])<26;
+      });
+      if(found)cnt++;
+    });
+    if(cnt>=3) deadEnds.push({x:cx+CELL/2,y:cy+CELL/2,used:false});
   }
   // Boss 出生点：散布全图
   for(var i=0;i<14;i++) spawns.push({x:rand(200,WORLD-200),y:rand(200,WORLD-200)});
@@ -353,6 +374,12 @@ function update(dt){
     else g.anim=Math.max(0,g.anim-dt*1.6);
   });
 
+  /* 死路口标记 */
+  deadEnds.forEach(function(de){
+    if(de.used||!onScreen(de.x,de.y,80))return;
+    ctx.font='24px sans-serif';ctx.textAlign='center';
+    ctx.globalAlpha=0.75;ctx.fillText('💀',sx(de.x),sy(de.y)+8);ctx.globalAlpha=1;
+  });
   /* 道具 */
   items.forEach(function(it){
     if(it.taken)return;
@@ -374,6 +401,15 @@ function update(dt){
     }
   });
 
+  /* 死路口：到了前面就复活一个 Boss */
+  deadEnds.forEach(function(de){
+    if(de.used||boss)return;
+    if(wdist(player,de)<86){
+      de.used=true;
+      summonBossAt(wrap(player.x+player.dirX*230),wrap(player.y+player.dirY*230));
+      tip('💀 死路口！前面复活了一个 Boss！');
+    }
+  });
   /* 钥匙 */
   if(key&&wdist(player,key)<58){ win(); }
 
@@ -422,6 +458,13 @@ function hurtPlayer(dmg){
   beep(160,0.14,'sawtooth',0.1);
   floatText(player.x,player.y-56,'-'+dmg,'#ff6b6b');
   if(player.hp<=0) lose();
+}
+function summonBossAt(x,y){
+  var def=BOSS_TYPES[bossCount%BOSS_TYPES.length]; bossCount++;
+  boss={x:x,y:y,r:def.r,hp:def.hp,maxhp:def.hp,speed:def.speed,dmg:def.dmg,
+        name:def.name,img:def.type,scale:def.scale,gateTime:def.gateTime,
+        face:1,walk:0,atkCd:0,hurt:0,gateWait:0,gateTarget:null,specialT:4,rollA:0};
+  beep(98,0.6,'sawtooth',0.18); shake=0.4;
 }
 function summonBoss(){
   var def=BOSS_TYPES[bossCount%BOSS_TYPES.length]; bossCount++;
@@ -619,6 +662,12 @@ function draw(t){
       ctx.fillText(g.count+' / 10',x,y-49);
     }
   });
+  /* 死路口标记 */
+  deadEnds.forEach(function(de){
+    if(de.used||!onScreen(de.x,de.y,80))return;
+    ctx.font='24px sans-serif';ctx.textAlign='center';
+    ctx.globalAlpha=0.75;ctx.fillText('💀',sx(de.x),sy(de.y)+8);ctx.globalAlpha=1;
+  });
   /* 道具 */
   var ICON={shoes:'👟',shield:'🛡️',bomb:'💣',heart:'❤️'};
   items.forEach(function(it){
@@ -629,6 +678,15 @@ function draw(t){
     ctx.fillStyle='rgba(255,225,74,0.30)';
     ctx.beginPath();ctx.arc(x,y,27,0,6.29);ctx.fill();
     ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText(ICON[it.kind],x,y+11);
+  });
+  /* 死路口：到了前面就复活一个 Boss */
+  deadEnds.forEach(function(de){
+    if(de.used||boss)return;
+    if(wdist(player,de)<86){
+      de.used=true;
+      summonBossAt(wrap(player.x+player.dirX*230),wrap(player.y+player.dirY*230));
+      tip('💀 死路口！前面复活了一个 Boss！');
+    }
   });
   /* 钥匙 */
   if(key&&onScreen(key.x,key.y,90)){
@@ -716,10 +774,10 @@ function draw(t){
     ctx.restore();
   }
   /* 黑暗压迫：四周黑下来，只亮身边一圈 */
-  var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.30,W/2,H/2,Math.max(W,H)*0.72);
+  var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.20,W/2,H/2,Math.max(W,H)*0.58);
   vg.addColorStop(0,'rgba(0,0,0,0)');
-  vg.addColorStop(0.62,'rgba(2,2,8,0.42)');
-  vg.addColorStop(1,'rgba(0,0,4,0.88)');
+  vg.addColorStop(0.55,'rgba(2,2,8,0.55)');
+  vg.addColorStop(1,'rgba(0,0,4,0.96)');
   ctx.fillStyle=vg;ctx.fillRect(-10,-10,W+20,H+20);
   /* 被缠住警告圈 */
   if(playing&&!boss&&stuckT>2.5){
