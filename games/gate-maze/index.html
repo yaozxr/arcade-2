@@ -415,7 +415,7 @@ function update(dt){
         if(cands.length){
           var dest=cands[Math.floor(Math.random()*cands.length)];
           player.x=dest.x; player.y=dest.y; portalCd=2;
-          anchor.x=player.x; anchor.y=player.y; stuckT=0;
+          stuckAnchor={x:player.x,y:player.y}; stuckT=0;
           tip('🌀 传送了！');
         }
         break;
@@ -704,7 +704,7 @@ function draw(t){
         if(cands.length){
           var dest=cands[Math.floor(Math.random()*cands.length)];
           player.x=dest.x; player.y=dest.y; portalCd=2;
-          anchor.x=player.x; anchor.y=player.y; stuckT=0;
+          stuckAnchor={x:player.x,y:player.y}; stuckT=0;
           tip('🌀 传送了！');
         }
         break;
