@@ -170,7 +170,11 @@ var MAPS = {
   village: {name:'🏡 古老村落', desc:'屋子可以爬，树林能藏人'},
   river:   {name:'🌉 河谷要塞', desc:'大河挡路，只能走桥'},
   mountain:{name:'⛰️ 山地王城', desc:'小山多，远程占便宜'},
-  desert:  {name:'🏜️ 沙漠绿洲', desc:'沙漠烫脚，走上去掉血'}
+  desert:  {name:'🏜️ 沙漠绿洲', desc:'沙漠烫脚，走上去掉血'},
+  snow:    {name:'❄️ 雪原要塞', desc:'冰面亮晶晶，小山和屋子多'},
+  swamp:   {name:'🌿 沼泽林地', desc:'沼泽多，走进去要停一步'},
+  volcano: {name:'🌋 火山峡谷', desc:'熔岩烫脚，中间一座桥'},
+  twinriver:{name:'🌊 双河平原', desc:'两条河挡路，只有桥能过'}
 };
 function buildMap(mapId){
   var t = [];
@@ -198,6 +202,33 @@ function buildMap(mapId){
     put([[7,7],[6,7],[8,7]], 'swamp');
     houses([[2,11],[11,2]]);
     put([[1,2],[13,12],[5,12],[9,2]], 'forest');
+    put([[5,8],[9,6]], 'wall');
+  } else if (mapId==='snow'){
+    put([[3,6],[4,6],[5,6],[3,7],[4,7],[5,7],[9,7],[10,7],[11,7],[9,8],[10,8],[11,8],[6,3],[8,11]], 'ice');
+    put([[1,3],[13,3],[1,11],[13,11],[7,6],[7,8]], 'hill');
+    put([[2,5],[12,9],[5,10],[9,4]], 'forest');
+    houses([[6,10],[6,3],[11,11],[2,2]]);
+    put([[5,7],[9,7]], 'wall');
+  } else if (mapId==='swamp'){
+    put([[4,5],[5,5],[9,9],[10,9],[7,7],[6,7],[8,7],[3,9],[11,5],[5,10],[9,4],[7,3],[7,11]], 'swamp');
+    put([[1,2],[13,2],[1,12],[13,12],[2,7],[12,7],[4,8],[10,6]], 'forest');
+    houses([[2,4],[11,9]]);
+    put([[0,10],[14,4]], 'hill');
+    put([[5,7],[9,7]], 'wall');
+  } else if (mapId==='volcano'){
+    for (var vx=0;vx<N;vx++){ t[7][vx]='desert'; }
+    put([[7,7]], 'bridge');
+    put([[3,5],[11,9],[5,9],[9,5],[2,7],[12,7]], 'desert');
+    put([[1,3],[13,11],[6,4],[8,10],[4,11],[10,3]], 'hill');
+    houses([[2,10],[11,3]]);
+    put([[1,12],[13,2]], 'forest');
+    put([[5,6],[9,8]], 'wall');
+  } else if (mapId==='twinriver'){
+    for (var tx=0;tx<N;tx++){ t[4][tx]='river'; t[10][tx]='river'; }
+    put([[3,4],[11,4],[7,10],[3,10],[11,10],[7,4]], 'bridge');
+    put([[1,6],[13,8],[5,7],[9,7],[2,12],[12,2]], 'forest');
+    houses([[6,6],[2,7],[11,6]]);
+    put([[0,7],[14,7],[6,12],[8,2]], 'hill');
     put([[5,8],[9,6]], 'wall');
   } else {
     houses([[2,3],[11,3],[2,10],[11,10],[6,6]]);
@@ -720,6 +751,14 @@ function addProp(t, x, y){
     for (var i2=0;i2<5;i2++) box(0.94,0.07,0.17,0x9a6a35,0,0.16,-0.4+i2*0.2,g);
     box(0.08,0.3,0.96,0x7a4a21,-0.44,0.32,0,g);
     box(0.08,0.3,0.96,0x7a4a21,0.44,0.32,0,g);
+  } else if (t==='ice'){
+    var ice = new THREE.Mesh(new THREE.CircleGeometry(0.46,20),
+      new THREE.MeshStandardMaterial({color:0xd8f2fb, roughness:0.25, transparent:true, opacity:0.9}));
+    ice.rotation.x = -Math.PI/2; ice.position.y = 0.03; ice.receiveShadow = true; g.add(ice);
+    if ((x*5+y*11)%3===0){
+      var shard = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.34,6), mat(0xbfe8f7,0.3));
+      shard.position.set(0.22,0.17,-0.18); shard.castShadow = true; g.add(shard);
+    }
   } else if (t==='desert'){
     if ((x*7+y*13)%3===0){
       var cactus = new THREE.Group();
@@ -1673,8 +1712,11 @@ async function startTurn(side){
   if (state.mode==='ai' && side==='red'){
     state.busy = true;
     await sleep(650);
-    await aiTurn();
+    try {
+      await Promise.race([aiTurn(), sleep(20000)]);
+    } catch(e) { /* 电脑出错也不能卡死对局 */ }
     state.busy = false;
+    if (!state.over && state.turn==='red') await endTurn();
   }
 }
 async function endTurn(){
@@ -2026,14 +2068,14 @@ async function aiTurn(){
     await afterAction(best.p);
     return;
   }
-  // 技能
-  for (var i=0;i<mine.length;i++){
+  // 技能（偶尔用，不然光放技能不走路）
+  if (Math.random()<0.35) for (var i=0;i<mine.length;i++){
     var p = mine[i];
     var abs = abilityList(p).filter(function(a){ return a.cd<=0; });
     for (var j=0;j<abs.length;j++){
       var ab = abs[j].id;
       if (ab==='summon'){
-        if (state.pieces.filter(function(a){return a.side===side&&a.hp>1;}).length>=10){
+        if (mine.length<13 && state.pieces.filter(function(a){return a.side===side&&a.hp>1;}).length>=10){
           if (await useAbility(p, ab, null)){ await afterAction(p); return; }
         }
       } else if (ab==='heal'){
@@ -2056,6 +2098,7 @@ async function aiTurn(){
   var eb = basePos('blue');
   var bestMove = null;
   mine.forEach(function(p){
+    var jitter = Math.random()*9; // 别老是同一个人走
     moveRange(p).forEach(function(m){
       var score = -cheb(m.x,m.y,eb.x,eb.y)*3;
       var nearest = 99;
@@ -2067,7 +2110,7 @@ async function aiTurn(){
       if (terrainAt(m.x,m.y)==='hill' || terrainAt(m.x,m.y)==='house') score += 2;
       if (state.fire[m.x+','+m.y]>0) score -= 30;
       if (m.x===eb.x && m.y===eb.y) score += 1000;
-      score += Math.random()*3;
+      score += jitter + Math.random()*3;
       if (!bestMove || score>bestMove.score) bestMove = {p:p, m:m, score:score};
     });
   });
