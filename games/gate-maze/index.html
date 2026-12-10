@@ -694,23 +694,6 @@ function draw(t){
     ctx.beginPath();ctx.arc(x,y,27,0,6.29);ctx.fill();
     ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText(ICON[it.kind],x,y+11);
   });
-  /* 传送门：踩上就传到另一个门，不会传到钥匙旁边 */
-  portalCd-=dt;
-  if(portalCd<=0){
-    for(var poi=0;poi<portals.length;poi++){
-      var po=portals[poi];
-      if(Math.hypot(wrapD(player.x-po.x),wrapD(player.y-po.y))<42){
-        var cands=portals.filter(function(q){return q!==po && Math.hypot(wrapD(q.x-key.x),wrapD(q.y-key.y))>800;});
-        if(cands.length){
-          var dest=cands[Math.floor(Math.random()*cands.length)];
-          player.x=dest.x; player.y=dest.y; portalCd=2;
-          stuckAnchor={x:player.x,y:player.y}; stuckT=0;
-          tip('🌀 传送了！');
-        }
-        break;
-      }
-    }
-  }
   /* 钥匙 */
   if(key&&onScreen(key.x,key.y,90)){
     var kx=sx(key.x),ky=sy(key.y)+Math.sin(t*3.4)*7;
