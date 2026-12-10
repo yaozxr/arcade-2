@@ -1,0 +1,6 @@
+/games/*
+  Cache-Control: no-cache
+/messages/*
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
