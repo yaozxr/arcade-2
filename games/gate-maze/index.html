@@ -125,7 +125,7 @@ function addWallWithGate(x1,y1,x2,y2){
 }
 
 /* ---------- 实体 ---------- */
-var player, enemies=[], boss=null, key=null, playing=false, startT=0, kills=0;
+var player, enemies=[], bosses=[], key=null, playing=false, startT=0, kills=0;
 var stuckAnchor=null, stuckT=0, bossCount=0, shake=0, floats=[];
 var BOSS_TYPES=[
   {type:'giant',   name:'巨人守卫', hp:900, speed:105, dmg:26, r:46, gateTime:20, scale:2.1},
@@ -139,7 +139,7 @@ function newGame(){
   buildMap();
   player={x:WORLD/2,y:WORLD/2,r:24,hp:100,maxhp:100,speed:175,face:1,walk:0,moving:false,
           atkCd:0,shield:0,shoes:0,hurtCd:0,dirX:0,dirY:1,swing:0};
-  enemies=[]; boss=null; kills=0; bossCount=0; stuckAnchor=null; stuckT=0; floats=[];
+  enemies=[]; bosses=[]; kills=0; bossCount=0; stuckAnchor=null; stuckT=0; floats=[];
   // 钥匙放远一点
   do{ key={x:rand(300,WORLD-300),y:rand(300,WORLD-300)}; }while(wdist(key,player)<1700);
   for(var i=0;i<150;i++) spawnEnemy();
@@ -214,7 +214,7 @@ function gateCross(e,px,py){
 }
 function pushPeopleFromGate(g){
   // 闸门不砸死人：底下的人推到闸门后面
-  var all=[player].concat(enemies); if(boss)all.push(boss);
+  var all=[player].concat(enemies,bosses);
   all.forEach(function(e){
     if(Math.abs(wdelta(e.x,g.cx))<80&&Math.abs(wdelta(e.y,g.cy))<80){
       if(g.horiz) e.y=wrap(g.y1+(wdelta(e.y,g.y1)>=0?1:-1)*(e.r+16));
@@ -341,8 +341,8 @@ function update(dt){
   if(!stuckAnchor||wdist(player,stuckAnchor)>150){ stuckAnchor={x:player.x,y:player.y}; stuckT=0; }
   else{
     stuckT+=dt;
-    if(stuckT>6 && !boss){ summonBoss(); stuckT=0; }
-    else if(stuckT>3.5 && !boss) tip('⚠️ 被缠住了！再挪不出去 Boss 就来了！');
+    if(stuckT>6 && !bosses.length){ summonBoss(); stuckT=0; }
+    else if(stuckT>3.5 && !bosses.length) tip('⚠️ 被缠住了！再挪不出去 Boss 就来了！');
   }
 
   /* 攻击冷却 */
@@ -366,7 +366,7 @@ function update(dt){
   });
 
   /* Boss */
-  if(boss) updateBoss(dt);
+  bosses.slice().forEach(function(b){ updateBoss(b,dt); });
 
   /* 闸门 */
   gates.forEach(function(g){
@@ -392,8 +392,8 @@ function update(dt){
         tip('💣 炸弹！清掉一圈敌人'); shake=0.35; beep(90,0.4,'sawtooth',0.16);
         var dead=enemies.filter(function(e){return wdist(player,e)<300;});
         dead.forEach(function(e){enemies.splice(enemies.indexOf(e),1);kills++;spawnEnemy();});
-        if(boss&&wdist(player,boss)<300){boss.hp-=120;floatText(boss.x,boss.y-80,'-120','#ff9f43');
-          if(boss.hp<=0)bossDie();}
+        bosses.slice().forEach(function(b){ if(wdist(player,b)<300){b.hp-=120;
+          floatText(b.x,b.y-80,'-120','#ff9f43'); if(b.hp<=0)bossDie(b);} });
         if(drumGain)drumGain.gain.value=Math.min(0.9,0.15+kills*0.05);
       }
       beep(990,0.14,'triangle',0.1);
@@ -403,7 +403,7 @@ function update(dt){
 
   /* 死路口：到了前面就复活一个 Boss */
   deadEnds.forEach(function(de){
-    if(de.used||boss)return;
+    if(de.used)return;
     if(wdist(player,de)<86){
       de.used=true;
       summonBossAt(wrap(player.x+player.dirX*230),wrap(player.y+player.dirY*230));
@@ -429,7 +429,7 @@ function doAttack(){
   player.atkCd=0.38; player.swing=0.22;
   beep(520,0.08,'square',0.06);
   var hitAny=false;
-  var all=enemies.slice(); if(boss)all.push(boss);
+  var all=enemies.concat(bosses);
   all.forEach(function(e){
     var dx=wdelta(e.x,player.x), dy=wdelta(e.y,player.y), d=Math.hypot(dx,dy);
     if(d>128+e.r) return;
@@ -440,7 +440,7 @@ function doAttack(){
     e.x=wrap(e.x+dx/(d||1)*46); e.y=wrap(e.y+dy/(d||1)*46);
     floatText(e.x,e.y-46,'-30','#ffe14a');
     if(e.hp<=0){
-      if(e===boss) bossDie();
+      if(bosses.indexOf(e)>=0) bossDie(e);
       else{ enemies.splice(enemies.indexOf(e),1); kills++; spawnEnemy();
         beep(880,0.12,'triangle',0.09);
         if(drumGain)drumGain.gain.value=Math.min(0.9,0.15+kills*0.05); }
@@ -461,29 +461,37 @@ function hurtPlayer(dmg){
 }
 function summonBossAt(x,y){
   var def=BOSS_TYPES[bossCount%BOSS_TYPES.length]; bossCount++;
-  boss={x:x,y:y,r:def.r,hp:def.hp,maxhp:def.hp,speed:def.speed,dmg:def.dmg,
-        name:def.name,img:def.type,scale:def.scale,gateTime:def.gateTime,
-        face:1,walk:0,atkCd:0,hurt:0,gateWait:0,gateTarget:null,specialT:4,rollA:0};
+  bosses.push({x:x,y:y,r:def.r,hp:def.hp,maxhp:def.hp,speed:def.speed,dmg:def.dmg,
+        name:def.name,img:def.type,scale:def.scale,gateTime:def.gateTime,life:120,
+        face:1,walk:0,atkCd:0,hurt:0,gateWait:0,gateTarget:null,specialT:4,rollA:0});
   beep(98,0.6,'sawtooth',0.18); shake=0.4;
 }
 function summonBoss(){
   var def=BOSS_TYPES[bossCount%BOSS_TYPES.length]; bossCount++;
   var near=null,nd=1e18;
   spawns.forEach(function(s){var d=wdist(player,s);if(d<nd){nd=d;near=s;}});
-  boss={x:near.x,y:near.y,r:def.r,hp:def.hp,maxhp:def.hp,speed:def.speed,dmg:def.dmg,
-        name:def.name,img:def.type,scale:def.scale,gateTime:def.gateTime,
-        face:1,walk:0,atkCd:0,hurt:0,gateWait:0,gateTarget:null,specialT:4,rollA:0};
+  bosses.push({x:near.x,y:near.y,r:def.r,hp:def.hp,maxhp:def.hp,speed:def.speed,dmg:def.dmg,
+        name:def.name,img:def.type,scale:def.scale,gateTime:def.gateTime,life:120,
+        face:1,walk:0,atkCd:0,hurt:0,gateWait:0,gateTarget:null,specialT:4,rollA:0});
   tip('👹 '+def.name+' 来了！快跑！');
   beep(98,0.6,'sawtooth',0.18); shake=0.4;
 }
-function bossDie(){
-  tip('🎉 打倒了 '+boss.name+'！');
-  floatText(boss.x,boss.y-90,'Boss 倒下！','#4ade80');
+function bossDie(b){
+  tip('🎉 打倒了 '+b.name+'！');
+  floatText(b.x,b.y-90,'Boss 倒下！','#4ade80');
   beep(1046,0.35,'triangle',0.14);
-  boss=null; stuckAnchor=null; stuckT=0;
+  bosses.splice(bosses.indexOf(b),1);
+  stuckAnchor=null; stuckT=0;
 }
-function updateBoss(dt){
-  var b=boss, bx=b.x, by=b.y;
+function updateBoss(b,dt){
+  var bx=b.x, by=b.y;
+  b.life-=dt; // Boss 只活两分钟
+  if(b.life<=0){
+    floatText(b.x,b.y-90,'Boss 消失了','#b39ddb');
+    tip('👹 '+b.name+' 活满两分钟，消失了');
+    bosses.splice(bosses.indexOf(b),1);
+    return;
+  }
   b.specialT-=dt;
   // 特殊本事
   if(b.name==='召唤师 Boss'&&b.specialT<0){ b.specialT=5;
@@ -679,14 +687,11 @@ function draw(t){
     ctx.beginPath();ctx.arc(x,y,27,0,6.29);ctx.fill();
     ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText(ICON[it.kind],x,y+11);
   });
-  /* 死路口：到了前面就复活一个 Boss */
+  /* 死路口标记 */
   deadEnds.forEach(function(de){
-    if(de.used||boss)return;
-    if(wdist(player,de)<86){
-      de.used=true;
-      summonBossAt(wrap(player.x+player.dirX*230),wrap(player.y+player.dirY*230));
-      tip('💀 死路口！前面复活了一个 Boss！');
-    }
+    if(de.used||!onScreen(de.x,de.y,80))return;
+    ctx.font='24px sans-serif';ctx.textAlign='center';
+    ctx.globalAlpha=0.75;ctx.fillText('💀',sx(de.x),sy(de.y)+8);ctx.globalAlpha=1;
   });
   /* 钥匙 */
   if(key&&onScreen(key.x,key.y,90)){
@@ -698,7 +703,7 @@ function draw(t){
   }
   /* 人物（按 y 排序，影子+走路摇摆） */
   var chars=enemies.map(function(e){return{e:e,kind:'enemy'};});
-  if(boss)chars.push({e:boss,kind:'boss'});
+  bosses.forEach(function(b){chars.push({e:b,kind:'boss'});});
   chars.push({e:player,kind:'player'});
   chars.sort(function(a,b){return wdelta(a.e.y,player.y)-wdelta(b.e.y,player.y);});
   chars.forEach(function(c){
@@ -780,7 +785,7 @@ function draw(t){
   vg.addColorStop(1,'rgba(0,0,4,0.96)');
   ctx.fillStyle=vg;ctx.fillRect(-10,-10,W+20,H+20);
   /* 被缠住警告圈 */
-  if(playing&&!boss&&stuckT>2.5){
+  if(playing&&!bosses.length&&stuckT>2.5){
     ctx.strokeStyle='rgba(255,60,60,'+(0.5+Math.sin(t*10)*0.35)+')';
     ctx.lineWidth=4;
     ctx.beginPath();ctx.arc(W/2,H/2,150,0,6.29);ctx.stroke();
