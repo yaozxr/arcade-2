@@ -100,6 +100,7 @@
   <a class="tbtn" href="/">🏠 首页</a>
   <div id="turnInfo">城堡卡牌攻防战</div>
   <button class="tbtn" id="nightBtn">🌙 黑夜</button>
+  <button class="tbtn" id="gridBtn">▦ 格子</button>
   <button class="tbtn" id="soundBtn">🔊</button>
   <button class="tbtn" id="restartBtn">↻ 重开</button>
 </div>
@@ -241,6 +242,7 @@ function other(side){ return side==='blue' ? 'red' : 'blue'; }
 function sideName(side){ return side==='blue' ? '🔵 蓝方' : '🔴 红方'; }
 /* ---------- 3D 场景：真3D村落，没有格子线，没有外框 ---------- */
 var scene, camera, renderer, raycaster, propGroup, pieceGroup, hlGroup, fxGroup, groundMesh;
+var gridMesh = null, gridOn = false;
 var sunLight, hemiLight, starPoints, nightMode = false, heroTex = {}, smokeSources = [], smokePuffs = [];
 var camTarget = new THREE.Vector3(0,0,0), camDist = 15.5, camPitch = 0.8;
 function wx(x){ return x - (N-1)/2; }
@@ -387,6 +389,28 @@ function buildBoard(){
   var outer = new THREE.Mesh(new THREE.CircleGeometry(70, 48), mat(0x6fae56, 1));
   outer.rotation.x = -Math.PI/2; outer.position.y = -0.03; outer.receiveShadow = true;
   propGroup.add(outer);
+  // 棋盘边缘：一圈木框，把战场圈出来
+  var halfB = N/2, frameMat = mat(0x8a5a2e, 0.8);
+  [[0,-halfB-0.09,N+0.36,0.18],[0,halfB+0.09,N+0.36,0.18],
+   [-halfB-0.09,0,0.18,N+0.36],[halfB+0.09,0,0.18,N+0.36]].forEach(function(s){
+    var strip = new THREE.Mesh(new THREE.BoxGeometry(s[2], 0.14, s[3]), frameMat);
+    strip.position.set(s[0], 0.07, s[1]);
+    strip.castShadow = strip.receiveShadow = true;
+    propGroup.add(strip);
+  });
+  // 格子线：默认藏着，按「▦ 格子」按钮才显示
+  var gridPts = [];
+  for (var gi=0; gi<=N; gi++){
+    var gp = -halfB + gi;
+    gridPts.push(gp, 0.02, -halfB, gp, 0.02, halfB);
+    gridPts.push(-halfB, 0.02, gp, halfB, 0.02, gp);
+  }
+  var gridGeo = new THREE.BufferGeometry();
+  gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3));
+  gridMesh = new THREE.LineSegments(gridGeo,
+    new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:0.55}));
+  gridMesh.visible = gridOn;
+  propGroup.add(gridMesh);
   for (var y=0;y<N;y++) for (var x=0;x<N;x++) addProp(state.terrain[y][x], x, y);
   buildScenery();
   refreshFire();
@@ -2138,6 +2162,12 @@ bindInput();
   });
 })();
 document.getElementById('nightBtn').onclick = function(){ setNight(!nightMode); beep(600,0.1); };
+document.getElementById('gridBtn').onclick = function(){
+  gridOn = !gridOn;
+  if (gridMesh) gridMesh.visible = gridOn;
+  this.textContent = gridOn ? '▦ 藏格子' : '▦ 格子';
+  beep(650,0.1);
+};
 document.getElementById('modeAI').onclick = function(){ beep(700,0.12); startGame('ai'); };
 document.getElementById('mode2P').onclick = function(){ beep(700,0.12); startGame('2p'); };
 document.getElementById('againBtn').onclick = function(){ startGame(state.mode, state.mapId); };
