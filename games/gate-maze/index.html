@@ -797,9 +797,9 @@ function draw(t){
     ctx.restore();
   }
   /* 黑暗压迫：四周黑下来，只亮身边一圈 */
-  var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.20,W/2,H/2,Math.max(W,H)*0.58);
+  var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.34,W/2,H/2,Math.max(W,H)*0.66);
   vg.addColorStop(0,'rgba(0,0,0,0)');
-  vg.addColorStop(0.55,'rgba(2,2,8,0.55)');
+  vg.addColorStop(0.62,'rgba(2,2,8,0.42)');
   vg.addColorStop(1,'rgba(0,0,4,0.96)');
   ctx.fillStyle=vg;ctx.fillRect(-10,-10,W+20,H+20);
   /* 被缠住警告圈 */
