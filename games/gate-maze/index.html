@@ -62,7 +62,7 @@ function rand(a,b){ return a+Math.random()*(b-a); }
 
 /* ---------- 图片 ---------- */
 var IMG={};
-['player','minion','boss'].forEach(function(t){
+['player','wizard','lion','lionboss'].forEach(function(t){
   var im=new Image(); im.src='img/char-'+t+'.png'; IMG[t]=im;
 });
 
@@ -98,6 +98,8 @@ function buildMap(){
     });
     if(cnt>=3) deadEnds.push({x:cx+CELL/2,y:cy+CELL/2,used:false});
   }
+  deadEnds.sort(function(){return Math.random()-0.5;});
+  deadEnds=deadEnds.slice(0,14);
   // Boss 出生点：散布全图
   for(var i=0;i<14;i++) spawns.push({x:rand(200,WORLD-200),y:rand(200,WORLD-200)});
   // 道具散布
@@ -128,12 +130,12 @@ function addWallWithGate(x1,y1,x2,y2){
 var player, enemies=[], bosses=[], key=null, playing=false, startT=0, kills=0;
 var stuckAnchor=null, stuckT=0, bossCount=0, shake=0, floats=[];
 var BOSS_TYPES=[
-  {type:'boss',   name:'巨人守卫', hp:900, speed:105, dmg:26, r:46, gateTime:20, scale:2.1},
-  {type:'boss',name:'猎手',     hp:520, speed:215, dmg:14, r:30, gateTime:10, scale:1.35},
-  {type:'boss',  name:'闸门怪',   hp:700, speed:140, dmg:16, r:38, gateTime:8,  scale:1.7},
-  {type:'boss',name:'召唤师 Boss',hp:560,speed:130, dmg:10, r:34, gateTime:14, scale:1.55},
-  {type:'boss',  name:'影子 Boss',hp:500, speed:175, dmg:15, r:30, gateTime:12, scale:1.35},
-  {type:'boss',name:'滚石 Boss',hp:800, speed:195, dmg:20, r:42, gateTime:16, scale:1.9}
+  {type:'lionboss',   name:'巨人守卫', hp:900, speed:105, dmg:26, r:46, gateTime:20, scale:2.1},
+  {type:'lionboss',name:'猎手',     hp:520, speed:215, dmg:14, r:30, gateTime:10, scale:1.35},
+  {type:'lionboss',  name:'闸门怪',   hp:700, speed:140, dmg:16, r:38, gateTime:8,  scale:1.7},
+  {type:'lionboss',name:'召唤师 Boss',hp:560,speed:130, dmg:10, r:34, gateTime:14, scale:1.55},
+  {type:'lionboss',  name:'影子 Boss',hp:500, speed:175, dmg:15, r:30, gateTime:12, scale:1.35},
+  {type:'lionboss',name:'滚石 Boss',hp:800, speed:195, dmg:20, r:42, gateTime:16, scale:1.9}
 ];
 function newGame(){
   buildMap();
@@ -153,7 +155,7 @@ function spawnEnemy(near){
   }while(wdist({x:x,y:y},player)<520 && tries<20);
   enemies.push({x:x,y:y,r:20,hp:22,speed:rand(78,112),face:1,walk:rand(0,6),
     wanderA:rand(0,6.28),wanderT:rand(1,3),atkCd:0,hurt:0,
-    img:'minion'});
+    img:Math.random()<0.6?'wizard':'lion'});
 }
 
 /* ---------- 碰撞 ---------- */
