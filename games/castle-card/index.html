@@ -2854,7 +2854,7 @@ async function startTurn(side){
     await sleep(650);
     try {
       await Promise.race([aiTurn(), sleep(20000)]);
-    } catch(e) { /* 电脑出错也不能卡死对局 */ }
+    } catch(e) { logMsg('⚠️ 电脑出错：'+(e&&e.message||e)); }
     state.busy = false;
     if (!state.over && state.turn==='red') await endTurn();
   }
@@ -3261,6 +3261,7 @@ async function aiTurn(){
       if (!bestMove || score>bestMove.score) bestMove = {p:p, m:m, score:score};
     });
   });
+  logMsg('🤖 电脑想好了：'+(bestMove?('让 '+TYPES[bestMove.p.type].name+' 走到 '+bestMove.m.x+','+bestMove.m.y):'没地方可走'));
   if (bestMove){
     var p2 = bestMove.p;
     p2.movedDist = bestMove.m.steps;
