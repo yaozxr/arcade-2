@@ -41,7 +41,7 @@
   <p>地图是绕圈的：走出上边从下边回来，走出左边从右边回来。<br>
   一大堆菜敌人会围上来缠住你；闸门过满 <b>10 个人</b>就关上，过一会儿再开。<br>
   找到地图里的 <b>🔑 钥匙</b> 就通关。被缠住挪不出去，<b>Boss</b> 就会从最近的出生点来找你！<br>
-  操作：拖动屏幕 / WASD 走路，按右下角 ⚔️ 攻击打前面的敌人（空格也行）。墙是黑的，闸门密密麻麻，走一个身位就是岔路口。</p>
+  操作：拖动屏幕 / WASD 走路，按右下角 ⚔️ 攻击打前面的敌人（空格也行）。高楼林立，闸门密密麻麻，走一个身位就是岔路口。</p>
   <button id="startBtn">开始逃亡</button>
 </div>
 <script>
@@ -623,24 +623,37 @@ function draw(t){
     ctx.strokeStyle='rgba(60,64,86,0.8)';ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(x,y,30*pu,11*pu,0,0,6.29);ctx.stroke();
   });
-  /* 墙 */
+  /* 高楼：3D 楼块（侧面深、顶面亮、窗户亮灯） */
   walls.forEach(function(s){
     var mx=(s.x1+s.x2)/2,my=(s.y1+s.y2)/2;
     if(!onScreen(mx,my,CELL*0.7))return;
     var x1=sx(s.x1),y1=sy(s.y1),x2=sx(s.x2),y2=sy(s.y2);
-    ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=40;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(x1+7,y1+12);ctx.lineTo(x2+7,y2+12);ctx.stroke();
-    ctx.strokeStyle='#5b6b8c';ctx.lineWidth=34;
-    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-    ctx.strokeStyle='#7c8db5';ctx.lineWidth=22;
-    ctx.beginPath();ctx.moveTo(x1,y1-3);ctx.lineTo(x2,y2-3);ctx.stroke();
-    ctx.strokeStyle='rgba(90,85,70,0.45)';ctx.lineWidth=3;
-    var len=Math.hypot(x2-x1,y2-y1),n=Math.floor(len/46);
-    for(var k=1;k<n;k++){var f=k/n;
-      ctx.beginPath();
-      if(s.y1===s.y2){ctx.moveTo(x1+(x2-x1)*f,y1-11);ctx.lineTo(x1+(x2-x1)*f,y1+11);}
-      else{ctx.moveTo(x1-11,y1+(y2-y1)*f);ctx.lineTo(x1+11,y1+(y2-y1)*f);}
-      ctx.stroke();}
+    var HGT=26, dx=-7, dy=-HGT;
+    var horiz=s.y1===s.y2;
+    // 侧面
+    ctx.fillStyle='#2c3550';
+    ctx.beginPath();
+    if(horiz){ctx.moveTo(x1,y1+17);ctx.lineTo(x2,y2+17);ctx.lineTo(x2+dx,y2+17+dy);ctx.lineTo(x1+dx,y1+17+dy);}
+    else{ctx.moveTo(x1+17,y1);ctx.lineTo(x2+17,y2);ctx.lineTo(x2+17+dx,y2+dy);ctx.lineTo(x1+17+dx,y1+dy);}
+    ctx.closePath();ctx.fill();
+    // 顶面
+    ctx.fillStyle='#8fa3cc';
+    ctx.beginPath();
+    if(horiz){ctx.moveTo(x1-17,y1-17);ctx.lineTo(x2+17,y2-17);ctx.lineTo(x2+17+dx,y2-17+dy);ctx.lineTo(x1-17+dx,y1-17+dy);}
+    else{ctx.moveTo(x1-17,y1-17);ctx.lineTo(x2+17,y2-17);ctx.lineTo(x2+17+dx,y2-17+dy);ctx.lineTo(x1-17+dx,y1-17+dy);}
+    ctx.closePath();ctx.fill();
+    // 顶面窗户（亮灯）
+    var len=Math.hypot(x2-x1,y2-y1),n=Math.max(2,Math.floor(len/34));
+    for(var k=0;k<n;k++){var f=(k+0.5)/n;
+      var wx=x1+(x2-x1)*f+dx*0.5, wy=y1+(y2-y1)*f+dy*0.5;
+      ctx.fillStyle=(k%3===0)?'#ffe9a8':'#cfe0ff';
+      ctx.fillRect(wx-5,wy-13,10,8);}
+    // 楼顶边缘
+    ctx.strokeStyle='#5b6b8c';ctx.lineWidth=2;
+    ctx.beginPath();
+    if(horiz){ctx.moveTo(x1-17,y1-17);ctx.lineTo(x2+17,y2-17);ctx.lineTo(x2+17+dx,y2-17+dy);ctx.lineTo(x1-17+dx,y1-17+dy);}
+    else{ctx.moveTo(x1-17,y1-17);ctx.lineTo(x2+17,y2-17);ctx.lineTo(x2+17+dx,y2-17+dy);ctx.lineTo(x1-17+dx,y1-17+dy);}
+    ctx.closePath();ctx.stroke();
   });
   /* 闸门 */
   gates.forEach(function(g){
