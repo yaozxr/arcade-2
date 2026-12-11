@@ -126,13 +126,8 @@ function buildMap(){
   }
   deadEnds.sort(function(){return Math.random()-0.5;});
   deadEnds=deadEnds.slice(0,14);
-  /* 传送门：十字路口放一些 */
-  portals=[];
-  for(var pi=0;pi<14;pi++){
-    var px3=(Math.floor(Math.random()*GRID)+0.5)*CELL, py3=(Math.floor(Math.random()*GRID)+0.5)*CELL;
-    if(key&&Math.hypot(px3-key.x,py3-key.y)<700) continue;
-    portals.push({x:px3,y:py3,ph:Math.random()*6});
-  }
+  /* 传送门：放在死路口，踩上就传到另一个死路口 */
+  portals=deadEnds.map(function(de){return{x:de.x,y:de.y,ph:Math.random()*6};});
   // Boss 出生点：散布全图
   for(var i=0;i<14;i++) spawns.push({x:rand(200,WORLD-200),y:rand(200,WORLD-200)});
   // 道具散布
