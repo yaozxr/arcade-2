@@ -217,7 +217,7 @@ function gateCross(e,px,py){
     }
     if(crossed){
       g.count++;
-      if(g.count>=10){ g.count=0; g.closed=12; pushPeopleFromGate(g); }
+      if(g.count>=10){ g.count=0; g.closed=30; pushPeopleFromGate(g); }
     }
   }
 }
@@ -509,7 +509,7 @@ function updateBoss(b,dt){
   if(b.name==='召唤师 Boss'&&b.specialT<0){ b.specialT=5;
     for(var i=0;i<4;i++)spawnEnemy(b); tip('👹 召唤师叫来了一堆小弟！'); }
   if(b.name==='闸门怪'&&b.specialT<0){ b.specialT=6;
-    gates.forEach(function(g){ if(wdist(player,{x:g.cx,y:g.cy})<620&&g.closed<=0){g.closed=10;} });
+    gates.forEach(function(g){ if(wdist(player,{x:g.cx,y:g.cy})<620&&g.closed<=0){g.closed=30;} });
     tip('👹 闸门怪把附近的闸门都关上了！'); }
   if(b.name==='影子 Boss'&&b.specialT<0){ b.specialT=8;
     var near=null,nd=1e18;
