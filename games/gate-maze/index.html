@@ -62,7 +62,7 @@ function rand(a,b){ return a+Math.random()*(b-a); }
 
 /* ---------- 图片 ---------- */
 var IMG={};
-['player','mage','evilboss'].forEach(function(t){
+['boy','pedestrian'].forEach(function(t){
   var im=new Image(); im.src='img/char-'+t+'.png?v=1796913975'; IMG[t]=im;
 });
 
@@ -137,12 +137,12 @@ function addWallWithGate(x1,y1,x2,y2){
 var player, enemies=[], bosses=[], key=null, playing=false, startT=0, kills=0;
 var stuckAnchor=null, stuckT=0, bossCount=0, shake=0, floats=[];
 var BOSS_TYPES=[
-  {type:'evilboss',   name:'巨人守卫', hp:900, speed:105, dmg:26, r:46, gateTime:20, scale:2.1},
-  {type:'evilboss',name:'猎手',     hp:520, speed:215, dmg:14, r:30, gateTime:10, scale:1.35},
-  {type:'evilboss',  name:'闸门怪',   hp:700, speed:140, dmg:16, r:38, gateTime:8,  scale:1.7},
-  {type:'evilboss',name:'召唤师 Boss',hp:560,speed:130, dmg:10, r:34, gateTime:14, scale:1.55},
-  {type:'evilboss',  name:'影子 Boss',hp:500, speed:175, dmg:15, r:30, gateTime:12, scale:1.35},
-  {type:'evilboss',name:'滚石 Boss',hp:800, speed:195, dmg:20, r:42, gateTime:16, scale:1.9}
+  {type:'pedestrian',   name:'巨人守卫', hp:900, speed:105, dmg:26, r:46, gateTime:20, scale:2.1},
+  {type:'pedestrian',name:'猎手',     hp:520, speed:215, dmg:14, r:30, gateTime:10, scale:1.35},
+  {type:'pedestrian',  name:'闸门怪',   hp:700, speed:140, dmg:16, r:38, gateTime:8,  scale:1.7},
+  {type:'pedestrian',name:'召唤师 Boss',hp:560,speed:130, dmg:10, r:34, gateTime:14, scale:1.55},
+  {type:'pedestrian',  name:'影子 Boss',hp:500, speed:175, dmg:15, r:30, gateTime:12, scale:1.35},
+  {type:'pedestrian',name:'滚石 Boss',hp:800, speed:195, dmg:20, r:42, gateTime:16, scale:1.9}
 ];
 function newGame(){
   buildMap();
@@ -162,7 +162,7 @@ function spawnEnemy(near){
   }while(wdist({x:x,y:y},player)<520 && tries<20);
   enemies.push({x:x,y:y,r:20,hp:22,speed:rand(78,112),face:1,walk:rand(0,6),
     wanderA:rand(0,6.28),wanderT:rand(1,3),atkCd:0,hurt:0,
-    img:'mage'});
+    img:'pedestrian'});
 }
 
 /* ---------- 碰撞 ---------- */
@@ -582,7 +582,10 @@ function draw(t){
   var shx=shake>0?rand(-7,7):0, shy=shake>0?rand(-7,7):0;
   ctx.translate(shx,shy);
   /* 草地 */
-  ctx.fillStyle='#23232b'; ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.fillStyle='#3a3a40'; ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.strokeStyle='rgba(255,225,74,0.5)';ctx.lineWidth=4;ctx.setLineDash([26,22]);
+  for(var li=-1;li<W/170+1;li++){var lx0=((Math.floor(player.x/170)+li)*170-player.x+W/2);ctx.beginPath();ctx.moveTo(lx0,-10);ctx.lineTo(lx0,H+10);ctx.stroke();}
+  ctx.setLineDash([]);
   var tile=170, ox=(-player.x%tile+tile)%tile, oy=(-player.y%tile+tile)%tile;
   for(var i=-1;i<W/tile+1;i++)for(var j=-1;j<H/tile+1;j++){
     var wx0=Math.floor(player.x/tile)+i, wy0=Math.floor(player.y/tile)+j;
@@ -627,9 +630,9 @@ function draw(t){
     var x1=sx(s.x1),y1=sy(s.y1),x2=sx(s.x2),y2=sy(s.y2);
     ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=40;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(x1+7,y1+12);ctx.lineTo(x2+7,y2+12);ctx.stroke();
-    ctx.strokeStyle='#e8e6df';ctx.lineWidth=34;
+    ctx.strokeStyle='#5b6b8c';ctx.lineWidth=34;
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-    ctx.strokeStyle='#f7f5ee';ctx.lineWidth=22;
+    ctx.strokeStyle='#7c8db5';ctx.lineWidth=22;
     ctx.beginPath();ctx.moveTo(x1,y1-3);ctx.lineTo(x2,y2-3);ctx.stroke();
     ctx.strokeStyle='rgba(90,85,70,0.45)';ctx.lineWidth=3;
     var len=Math.hypot(x2-x1,y2-y1),n=Math.floor(len/46);
@@ -722,7 +725,7 @@ function draw(t){
       ctx.lineWidth=3.5;
       ctx.beginPath();ctx.ellipse(x,y+8,32,12,0,0,6.29);ctx.stroke();
     }
-    var img=IMG[c.kind==='player'?'player':e.img];
+    var img=IMG[c.kind==='player'?'boy':e.img];
     ctx.save();
     ctx.translate(x,y-bob);
     ctx.rotate(tilt*(e.face||1));
