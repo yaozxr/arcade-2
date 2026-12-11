@@ -70,12 +70,38 @@ var IMG={};
 var walls=[], gates=[], spawns=[], items=[], trees=[], deadEnds=[], portals=[], portalCd=0;
 function buildMap(){
   walls=[]; gates=[]; spawns=[]; items=[]; trees=[]; deadEnds=[];
-  // 每个院子四边：墙段 + 一道闸门（随机位置），相邻院子共用边只建一次
+  // 真迷宫：递归回溯打通通道（网上标准迷宫做法），没打通的边是墙，打通的边留闸门
+  var vis=[], stack=[[0,0]]; vis[0*GRID+0]=1;
+  var open={};
+  while(stack.length){
+    var cur=stack[stack.length-1], cx=cur[0], cy=cur[1];
+    var nb=[];
+    [[1,0],[ -1,0],[0,1],[0,-1]].forEach(function(d){
+      var nx=cx+d[0], ny=cy+d[1];
+      if(nx>=0&&nx<GRID&&ny>=0&&ny<GRID&&!vis[ny*GRID+nx]) nb.push([nx,ny,d[0],d[1]]);
+    });
+    if(!nb.length){ stack.pop(); continue; }
+    var pick=nb[Math.floor(Math.random()*nb.length)];
+    vis[pick[1]*GRID+pick[0]]=1;
+    open[Math.min(cx,pick[0])+','+Math.min(cy,pick[1])+','+(pick[2]!==0?'v':'h')]=1;
+    stack.push([pick[0],pick[1]]);
+  }
   for(var gy=0;gy<GRID;gy++)for(var gx=0;gx<GRID;gx++){
-    // 右边（竖墙）
-    if(Math.random()<1.0) addWallWithGate(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
-    // 下边（横墙）
-    if(Math.random()<1.0) addWallWithGate(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
+    if(gx<GRID-1){
+      if(open[gx+','+gy+',v']) addGateOnly(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
+      else addWallWithGate(gx*CELL+CELL, gy*CELL, gx*CELL+CELL, gy*CELL+CELL);
+    }
+    if(gy<GRID-1){
+      if(open[gx+','+gy+',h']) addGateOnly(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
+      else addWallWithGate(gx*CELL, gy*CELL+CELL, gx*CELL+CELL, gy*CELL+CELL);
+    }
+  }
+  // 外圈也封墙
+  for(var e=0;e<GRID;e++){
+    walls.push({x1:e*CELL,y1:0,x2:(e+1)*CELL,y2:0});
+    walls.push({x1:e*CELL,y1:WORLD,x2:(e+1)*CELL,y2:WORLD});
+    walls.push({x1:0,y1:e*CELL,x2:0,y2:(e+1)*CELL});
+    walls.push({x1:WORLD,y1:e*CELL,x2:WORLD,y2:(e+1)*CELL});
   }
   // 死路口：三面有墙的格子（到了前面就复活一个 Boss）
   var wallSet={};
@@ -130,6 +156,16 @@ function addWallWithGate(x1,y1,x2,y2){
   else gate={x1:x1,y1:y1+g0,x2:x2,y2:y1+g1,horiz:false};
   gate.cx=(gate.x1+gate.x2)/2; gate.cy=(gate.y1+gate.y2)/2;
   gate.count=0; gate.closed=0; gate.anim=0; // anim 0开 1关
+  gates.push(gate);
+}
+function addGateOnly(x1,y1,x2,y2){
+  var horiz=y1===y2, len=CELL, gateW=74;
+  var gp=rand(0.25,0.75), g0=gp*len-gateW/2, g1=gp*len+gateW/2;
+  var gate;
+  if(horiz) gate={x1:x1+g0,y1:y1,x2:x1+g1,y2:y2,horiz:true};
+  else gate={x1:x1,y1:y1+g0,x2:x2,y2:y1+g1,horiz:false};
+  gate.cx=(gate.x1+gate.x2)/2; gate.cy=(gate.y1+gate.y2)/2;
+  gate.count=0; gate.closed=0; gate.anim=0;
   gates.push(gate);
 }
 
@@ -570,8 +606,9 @@ document.getElementById('startBtn').addEventListener('click',function(){
 });
 
 /* ---------- 画 ---------- */
-function sx(x){ return W/2 + wdelta(x,player.x); }
-function sy(y){ return H/2 + wdelta(y,player.y); }
+var ZOOM=0.55;
+function sx(x){ return W/2 + wdelta(x,player.x)*ZOOM; }
+function sy(y){ return H/2 + wdelta(y,player.y)*ZOOM; }
 function onScreen(x,y,m){ var a=sx(x),b=sy(y); return a>-m&&a<W+m&&b>-m&&b<H+m; }
 
 function draw(t){
@@ -623,38 +660,11 @@ function draw(t){
     ctx.strokeStyle='rgba(60,64,86,0.8)';ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(x,y,30*pu,11*pu,0,0,6.29);ctx.stroke();
   });
-  /* 高楼：完全俯视，楼顶细节（女儿墙、天窗、空调机、通风口、屋顶花园） */
-  walls.forEach(function(s){
-    var mx=(s.x1+s.x2)/2,my=(s.y1+s.y2)/2;
-    if(!onScreen(mx,my,CELL*0.7))return;
-    var x1=sx(s.x1),y1=sy(s.y1),x2=sx(s.x2),y2=sy(s.y2);
-    var horiz=s.y1===s.y2;
-    var bx1=Math.min(x1,x2)-16, by1=Math.min(y1,y2)-16, bw=Math.abs(x2-x1)+32, bh=Math.abs(y2-y1)+32;
-    var seed=((Math.round(s.x1/170)*7+Math.round(s.y1/170)*13)%5+5)%5;
-    var roof=['#9aa7c4','#a8b0a0','#b5a58f','#8f9bb8','#a3a3b8'][seed];
-    var edge=['#6b7a9e','#7a8a72','#8f7f66','#66739a','#7d7d96'][seed];
-    ctx.fillStyle='rgba(0,0,0,0.35)';
-    ctx.fillRect(bx1+5,by1+7,bw,bh);
-    ctx.fillStyle=roof; ctx.fillRect(bx1,by1,bw,bh);
-    ctx.strokeStyle=edge; ctx.lineWidth=4; ctx.strokeRect(bx1+2,by1+2,bw-4,bh-4);
-    ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=1.5; ctx.strokeRect(bx1+6,by1+6,bw-12,bh-12);
-    // 楼顶细节：沿楼长排天窗 + 空调机
-    var len=Math.max(bw,bh), n=Math.max(2,Math.floor(len/36));
-    for(var k=0;k<n;k++){var f=(k+0.5)/n;
-      var cx=horiz? bx1+f*bw : bx1+bw/2, cy=horiz? by1+bh/2 : by1+f*bh;
-      if(k%3===1){ // 空调机
-        ctx.fillStyle='#5d6470'; ctx.fillRect(cx-8,cy-8,16,16);
-        ctx.strokeStyle='#cfd6e4'; ctx.lineWidth=2;
-        ctx.beginPath();ctx.arc(cx,cy,5,0,6.29);ctx.stroke();
-      } else if(k%3===2){ // 屋顶花园
-        ctx.fillStyle='#6fae6a'; ctx.fillRect(cx-9,cy-7,18,14);
-        ctx.fillStyle='#4e8f4a'; ctx.beginPath();ctx.arc(cx-3,cy,4,0,6.29);ctx.arc(cx+4,cy-2,3,0,6.29);ctx.fill();
-      } else { // 天窗
-        ctx.fillStyle='#dfe9ff'; ctx.fillRect(cx-9,cy-6,18,12);
-        ctx.strokeStyle='#7c8db5'; ctx.lineWidth=1.5; ctx.strokeRect(cx-9,cy-6,18,12);
-        ctx.beginPath();ctx.moveTo(cx,cy-6);ctx.lineTo(cx,cy+6);ctx.stroke();
-      }
-    }
+  /* 墙：红线 */
+  ctx.strokeStyle='#ff3b30';ctx.lineWidth=5;ctx.lineCap='round';
+  walls.forEach(function(sg){
+    if(!onScreen((sg.x1+sg.x2)/2,(sg.y1+sg.y2)/2,CELL*0.7))return;
+    ctx.beginPath();ctx.moveTo(sx(sg.x1),sy(sg.y1));ctx.lineTo(sx(sg.x2),sy(sg.y2));ctx.stroke();
   });
   /* 斑马线：十字路口 */
   for(var gy2=0;gy2<=GRID;gy2++)for(var gx2=0;gx2<=GRID;gx2++){
@@ -726,50 +736,33 @@ function draw(t){
     ctx.fillStyle=gl;ctx.beginPath();ctx.arc(kx,ky,64,0,6.29);ctx.fill();
     ctx.font='46px sans-serif';ctx.textAlign='center';ctx.fillText('🔑',kx,ky+16);
   }
-  /* 人物（按 y 排序，影子+走路摇摆） */
+  /* 人物：红点是你（头像在上面），蓝点是电脑（头像在上面） */
+  function head(img,x,y,r){
+    if(img&&img.complete&&img.naturalWidth){
+      var w=img.naturalWidth, h=img.naturalHeight;
+      ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.clip();
+      ctx.drawImage(img,0,0,w,h*0.42,x-r,y-r,r*2,r*2);
+      ctx.restore();
+      ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.stroke();
+    }
+  }
   var chars=enemies.map(function(e){return{e:e,kind:'enemy'};});
   bosses.forEach(function(b){chars.push({e:b,kind:'boss'});});
   chars.push({e:player,kind:'player'});
-  chars.sort(function(a,b){return wdelta(a.e.y,player.y)-wdelta(b.e.y,player.y);});
   chars.forEach(function(c){
     var e=c.e;
     if(c.kind!=='player'&&!onScreen(e.x,e.y,150))return;
     var x=sx(e.x),y=sy(e.y);
-    var scale=c.kind==='boss'?e.scale:(c.kind==='player'?1.06:0.92);
-    var h=86*scale, bob=Math.abs(Math.sin(e.walk))*7*scale;
-    var tilt=Math.sin(e.walk)*0.07;
-    // 影子
-    ctx.fillStyle='rgba(0,0,0,0.34)';
-    ctx.beginPath();ctx.ellipse(x+6*scale,y+8,26*scale,9*scale,0,0,6.29);ctx.fill();
-    if(c.kind==='player'){
-      ctx.strokeStyle=player.shield>0?'rgba(80,200,255,0.95)':'rgba(255,225,74,0.9)';
-      ctx.lineWidth=3.5;
-      ctx.beginPath();ctx.ellipse(x,y+8,32,12,0,0,6.29);ctx.stroke();
-    }
-    var img=IMG[c.kind==='player'?'boy':e.img];
-    ctx.save();
-    ctx.translate(x,y-bob);
-    ctx.rotate(tilt*(e.face||1));
-    ctx.scale(e.face||1,1);
-    if(e.hurt>0)ctx.globalAlpha=0.55;
-    if(img&&img.complete&&img.naturalWidth){
-      var w=h*img.naturalWidth/img.naturalHeight;
-      ctx.drawImage(img,-w/2,-h,w,h);
-    }else{
-      ctx.font=h*0.8+'px sans-serif';ctx.textAlign='center';
-      ctx.fillText(c.kind==='boss'?'👹':'🧑',0,0);
-    }
-    ctx.restore();
-    // 血条
+    var isP=c.kind==='player';
+    ctx.fillStyle=isP?'#ff3b30':'#2f7bff';
+    ctx.beginPath();ctx.arc(x,y,isP?13:11,0,6.29);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x,y,isP?13:11,0,6.29);ctx.stroke();
+    head(IMG[isP?'boy':'pedestrian'],x,y-26,isP?17:15);
     if(c.kind==='boss'){
-      ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(x-52,y-h-30,104,11);
-      ctx.fillStyle='#e53935';ctx.fillRect(x-50,y-h-28,100*Math.max(0,e.hp/e.maxhp),7);
-      ctx.font='bold 15px sans-serif';ctx.textAlign='center';
-      ctx.fillStyle='#fff';ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=3;
-      ctx.strokeText('👹 '+e.name,x,y-h-38);ctx.fillText('👹 '+e.name,x,y-h-38);
-    }else if(c.kind==='enemy'&&e.hp<22){
-      ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(x-20,y-h-14,40,6);
-      ctx.fillStyle='#ef5350';ctx.fillRect(x-19,y-h-13,38*Math.max(0,e.hp/22),4);
+      ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+      ctx.fillStyle='#fff';ctx.fillText('Boss',x,y-48);
     }
   });
   /* 飘字 */
