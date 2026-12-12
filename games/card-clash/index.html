@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>压牌攻防</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#0b2a1a;color:#eafff2;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;height:100dvh;display:flex;flex-direction:column}
+  #bar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(6,30,18,.92);font-size:14px;flex-wrap:wrap;z-index:5}
+  #bar a{color:#8fffc9;text-decoration:none}
+  #bar .res{background:rgba(255,255,255,.09);border-radius:12px;padding:2px 10px}
+  #bar button{background:#1d6e43;color:#fff;border:1px solid #4dd88a;border-radius:14px;padding:4px 14px;font-size:14px;cursor:pointer}
+  #wrap{flex:1;position:relative;min-height:0}
+  #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  #panel{background:rgba(6,30,18,.95);padding:8px 10px;z-index:5}
+  #info{font-size:14px;margin-bottom:6px;line-height:1.45}
+  #hand{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:6px}
+  .card{background:#fff;color:#222;border-radius:6px;width:38px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:bold;font-size:15px;cursor:pointer;border:2px solid #bbb;user-select:none}
+  .card.red{color:#d42a2a}
+  .card.sel{border-color:#ffd24d;background:#fff3c9;transform:translateY(-8px)}
+  .card small{font-size:11px}
+  #btns{display:flex;gap:6px;flex-wrap:wrap}
+  #btns button{background:#14532d;color:#d9ffe8;border:1px solid #4dd88a;border-radius:12px;padding:6px 14px;font-size:14px;cursor:pointer}
+  #btns button:disabled{opacity:.35}
+  #log{font-size:12px;color:#9fe8bf;height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:4px}
+  #over{position:absolute;inset:0;background:rgba(3,20,12,.9);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9;text-align:center;padding:20px}
+  #over h1{font-size:34px}
+  #over button{background:#1d6e43;color:#fff;border:1px solid #4dd88a;border-radius:16px;padding:10px 28px;font-size:17px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="bar">
+  <a href="/">← 回街机厅</a>
+  <span id="turn">第1回合</span>
+  <span class="res">🃏底牌 <b id="bottom"></b></span>
+  <span class="res">🎯任务 <b id="mission"></b></span>
+  <button id="newBtn">重开</button>
+</div>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="over"><h1 id="overTitle"></h1><div id="overText"></div><button onclick="location.reload()">再来一局</button></div>
+</div>
+<div id="panel">
+  <div id="info"></div>
+  <div id="hand"></div>
+  <div id="btns"></div>
+  <div id="log"></div>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,CELL=40,OX=0,OY=0;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);const r=cv.parentElement.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;
+  if(S){CELL=Math.floor(Math.min(W/(S.cols+0.4),H/(S.rows+0.4)));OX=(W-CELL*S.cols)/2;OY=(H-CELL*S.rows)/2;}}
+window.addEventListener('resize',resize);
+
+const RANKS={3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10',11:'J',12:'Q',13:'K',14:'A',15:'2',16:'小王',17:'大王'};
+const SUITS=['♠','♥','♣','♦'];
+function log(t){document.getElementById('log').textContent=t;}
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+let S=null;
+function makeDeck(){
+  const d=[];
+  for(let r=3;r<=15;r++)for(let s=0;s<4;s++)d.push({rank:r,suit:s});
+  d.push({rank:16,suit:0});d.push({rank:17,suit:1});
+  return shuffle(d);
+}
+// 格子关卡牌型
+function gateCombo(col){
+  const t=Math.random();
+  const base=3+Math.min(8,Math.floor(col*0.9))+rnd(0,2);
+  if(t<0.45)return{type:'single',rank:Math.min(15,base),label:RANKS[Math.min(15,base)]};
+  if(t<0.75)return{type:'pair',rank:Math.min(15,base),label:'对'+RANKS[Math.min(15,base)]};
+  if(t<0.9)return{type:'triple',rank:Math.min(14,base),label:'三条'+RANKS[Math.min(14,base)]};
+  const lo=Math.min(9,base);return{type:'straight',rank:lo+4,label:RANKS[lo]+'~'+RANKS[lo+4]+'顺'};
+}
+function comboOf(cards){
+  if(!cards.length)return null;
+  const rs=cards.map(c=>c.rank).sort((a,b)=>a-b);
+  const cnt={};rs.forEach(r=>cnt[r]=(cnt[r]||0)+1);
+  const keys=Object.keys(cnt).map(Number);
+  if(cards.length===2&&rs[0]===16&&rs[1]===17)return{type:'rocket',rank:99};
+  if(cards.length===4&&keys.length===1)return{type:'bomb',rank:rs[0]};
+  if(cards.length===1)return{type:'single',rank:rs[0]};
+  if(cards.length===2&&keys.length===1)return{type:'pair',rank:rs[0]};
+  if(cards.length===3&&keys.length===1)return{type:'triple',rank:rs[0]};
+  if(cards.length===4&&keys.some(k=>cnt[k]===3))return{type:'triple1',rank:keys.find(k=>cnt[k]===3)};
+  if(cards.length>=5&&keys.length===cards.length&&rs[rs.length-1]<=14&&rs[rs.length-1]-rs[0]===cards.length-1)
+    return{type:'straight',rank:rs[rs.length-1],len:cards.length};
+  if(cards.length===6&&keys.length===3&&keys.every(k=>cnt[k]===2)&&keys[2]-keys[0]===2&&keys[2]<=14)
+    return{type:'pairs',rank:keys[2]};
+  return null;
+}
+function beats(play,gate){
+  if(!play)return false;
+  if(play.type==='rocket')return true;
+  if(play.type==='bomb')return gate.type!=='rocket';
+  if(gate.type==='straight')return play.type==='straight'&&play.len===5&&play.rank>gate.rank;
+  if(play.type!==gate.type)return false;
+  return play.rank>gate.rank;
+}
+
+function newGame(){
+  const deck=makeDeck();
+  S={round:1,cols:9,rows:5,turn:0,over:false,sel:new Set(),target:null,
+     cells:{},deck,bottom:deck.splice(0,3),
+     players:[
+       {name:'你',emoji:'🧑',side:'blue',x:0,y:1,hand:[],occupied:0,missionsDone:{}},
+       {name:'队友',emoji:'🤖',side:'blue',x:0,y:3,hand:[],occupied:0,missionsDone:{}},
+       {name:'地主',emoji:'👹',side:'red',x:8,y:2,hand:[],occupied:0,missionsDone:{}}
+     ]};
+  S.players.forEach(p=>{for(let i=0;i<10;i++)p.hand.push(S.deck.pop());sortHand(p);});
+  // 地主拿底牌
+  S.players[2].hand.push(...S.bottom);sortHand(S.players[2]);
+  for(let x=0;x<S.cols;x++)for(let y=0;y<S.rows;y++)makeCell(x,y);
+  document.getElementById('bottom').textContent=S.bottom.map(c=>RANKS[c.rank]).join(' ');
+  resize();renderPanel();
+  log('你和队友打地主：出比格子上大的牌走过去，攻到右边地主老家赢！');
+}
+function makeCell(x,y){
+  const key=x+','+y;
+  if(S.cells[key])return;
+  let terrain='plain';
+  const t=Math.random();
+  if(x>0&&x<S.cols-1){if(t<0.12)terrain='mountain';else if(t<0.24)terrain='river';else if(t<0.38)terrain='forest';}
+  S.cells[key]={x,y,terrain,gate:(x===0||x===S.cols-1)?null:gateCombo(Math.min(x,S.cols-1-x)),owner:null};
+}
+function sortHand(p){p.hand.sort((a,b)=>a.rank-b.rank);}
+function cellAt(x,y){return S.cells[x+','+y];}
+function playerAt(x,y){return S.players.find(p=>p.x===x&&p.y===y);}
+function drawCards(p,n){
+  for(let i=0;i<n;i++){if(!S.deck.length)S.deck=makeDeck();p.hand.push(S.deck.pop());}
+  sortHand(p);
+}
+function expandBoard(){
+  // 每10回合战场扩大一格：一列新格子加在中间
+  S.cols++;
+  S.players.forEach(p=>{if(p.side==='red')p.x++;});
+  const newCells={};
+  Object.values(S.cells).forEach(c=>{if(c.x>=5)c.x++;newCells[c.x+','+c.y]=c;});
+  S.cells=newCells;
+  for(let y=0;y<S.rows;y++)makeCell(5,y);
+  resize();
+  log('🗺️ 战场扩大了！中间多出一列新格子');
+}
+
+function renderPanel(){
+  const me=S.players[0];
+  document.getElementById('turn').textContent='第'+S.round+'回合 · '+(S.turn===0?'🔵 你的回合':S.players[S.turn].name+'行动中');
+  document.getElementById('mission').textContent='占3格得炸弹 · 出三条抽2张 · 占6格得大王';
+  const info=document.getElementById('info');
+  if(S.target){
+    const c=cellAt(S.target.x,S.target.y);
+    info.innerHTML='目标格子：'+terrainName(c.terrain)+' 关卡牌 <b>'+(c.gate?c.gate.label:'无')+'</b>，选比它大的同类型牌（炸弹/王炸也行），点「出牌前进」';
+  }else{
+    info.innerHTML='点你旁边发光的格子选目标，再选手里的牌压过格子上的牌。凑近地主时可以出大牌进攻他！手牌 '+me.hand.length+' 张';
+  }
+  const hand=document.getElementById('hand');hand.innerHTML='';
+  me.hand.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='card'+((c.suit===1||c.suit===3||c.rank===17)?' red':'')+(S.sel.has(i)?' sel':'');
+    d.innerHTML=(c.rank>=16?RANKS[c.rank]:RANKS[c.rank]+'<small>'+SUITS[c.suit]+'</small>');
+    d.onclick=()=>{if(S.turn!==0||S.over)return;S.sel.has(i)?S.sel.delete(i):S.sel.add(i);renderPanel();};
+    hand.appendChild(d);
+  });
+  const btns=document.getElementById('btns');btns.innerHTML='';
+  const selCards=[...S.sel].map(i=>me.hand[i]);
+  const combo=comboOf(selCards);
+  addBtn(btns,'⚔️ 出牌前进'+(combo?'（'+comboName(combo)+'）':''),()=>playMove(),S.turn===0&&S.target&&combo&&beats(combo,cellAt(S.target.x,S.target.y).gate||{type:'single',rank:2}));
+  addBtn(btns,'👊 进攻地主',()=>attack(),S.turn===0&&adjacentEnemy(me)&&combo&&combo.rank>=11);
+  addBtn(btns,'🃏 摸1张过牌',()=>{drawCards(me,1);log('摸了一张牌，过');endTurn();},S.turn===0);
+}
+function addBtn(parent,label,fn,enabled){
+  const b=document.createElement('button');b.textContent=label;b.disabled=!enabled;b.onclick=fn;parent.appendChild(b);
+}
+function comboName(c){return{single:'单张',pair:'对子',triple:'三条',triple1:'三带一',straight:'顺子',pairs:'连对',bomb:'炸弹💣',rocket:'王炸🚀'}[c.type]||c.type;}
+function terrainName(t){return{plain:'草地',mountain:'⛰️山（关卡+1）',river:'🌊河（过河摸1张）',forest:'🌲森林（占了抽1张）'}[t];}
+function adjacentEnemy(p){
+  return S.players.find(o=>o.side!==p.side&&Math.abs(o.x-p.x)+Math.abs(o.y-p.y)===1);
+}
+function spendCards(p,idxs){
+  [...idxs].sort((a,b)=>b-a).forEach(i=>p.hand.splice(i,1));
+}
+function missionCheck(p,combo){
+  if(combo&&(combo.type==='triple'||combo.type==='triple1')){
+    drawCards(p,2);log('🎯 任务完成：出三条，'+p.name+'抽2张牌');
+  }
+  if(p.occupied>=3&&!p.missionsDone.occ3){
+    p.missionsDone.occ3=true;
+    [3,3,3,3].forEach(r=>p.hand.push({rank:r,suit:0}));sortHand(p);
+    log('🎯 任务完成：占3格，'+p.name+'得到一副炸弹💣');
+  }
+  if(p.occupied>=6&&!p.missionsDone.occ6){
+    p.missionsDone.occ6=true;p.hand.push({rank:17,suit:1});sortHand(p);
+    log('🎯 任务完成：占6格，'+p.name+'得到大王');
+  }
+}
+function moveTo(p,x,y,combo){
+  const c=cellAt(x,y);
+  p.x=x;p.y=y;
+  if(c.owner!==p.side){c.owner=p.side;p.occupied++;}
+  if(c.terrain==='river'){drawCards(p,1);log('🌊 过河摸1张');}
+  if(c.terrain==='forest'){drawCards(p,1);log('🌲 占森林抽1张');}
+  c.gate=gateCombo(Math.min(x,S.cols-1-x)+2); // 占过后关卡变强
+  missionCheck(p,combo);
+  checkWin(p);
+}
+function playMove(){
+  const me=S.players[0];
+  const idxs=[...S.sel];
+  const combo=comboOf(idxs.map(i=>me.hand[i]));
+  spendCards(me,idxs);S.sel.clear();
+  const t=S.target;S.target=null;
+  log('你出了'+comboName(combo)+'，压过关卡前进！');
+  moveTo(me,t.x,t.y,combo);
+  if(!S.over)endTurn();
+}
+function attack(){
+  const me=S.players[0];
+  const enemy=adjacentEnemy(me);
+  const idxs=[...S.sel];
+  const combo=comboOf(idxs.map(i=>me.hand[i]));
+  spendCards(me,idxs);S.sel.clear();S.target=null;
+  // 把地主打退一格
+  const nx=Math.min(S.cols-1,enemy.x+1);
+  if(!playerAt(nx,enemy.y))enemy.x=nx;
+  log('👊 你出'+comboName(combo)+'进攻地主，把他打退了！');
+  missionCheck(me,combo);
+  endTurn();
+}
+function checkWin(p){
+  if(S.over)return;
+  if(p.side==='blue'&&p.x===S.cols-1){gameOver(true,p.name+'攻到地主老家了！');}
+  if(p.side==='red'&&p.x===0){gameOver(false,'地主攻到你们老家了……');}
+}
+function gameOver(win,text){
+  S.over=true;
+  document.getElementById('overTitle').textContent=win?'🏆 你们赢了！':'💀 地主赢了';
+  document.getElementById('overText').textContent=text;
+  document.getElementById('over').style.display='flex';
+}
+function endTurn(){
+  if(S.over)return;
+  S.turn=(S.turn+1)%3;
+  if(S.turn===0){
+    S.round++;
+    if(S.round%10===1&&S.round>1)expandBoard();
+    drawCards(S.players[0],1);
+    renderPanel();
+  }else{
+    renderPanel();
+    setTimeout(()=>aiAct(S.players[S.turn]),650);
+  }
+}
+function findPlay(p,gate){
+  // 找最便宜的能压过的出牌
+  const byRank={};
+  p.hand.forEach((c,i)=>{(byRank[c.rank]=byRank[c.rank]||[]).push(i);});
+  const ranks=Object.keys(byRank).map(Number).sort((a,b)=>a-b);
+  if(gate.type==='single'){const r=ranks.find(r=>r>gate.rank);if(r)return[byRank[r][0]];}
+  if(gate.type==='pair'){const r=ranks.find(r=>r>gate.rank&&byRank[r].length>=2);if(r)return byRank[r].slice(0,2);}
+  if(gate.type==='triple'){const r=ranks.find(r=>r>gate.rank&&byRank[r].length>=3);if(r)return byRank[r].slice(0,3);}
+  if(gate.type==='straight'){
+    for(let lo=gate.rank-3;lo<=10;lo++){
+      if(lo+4>gate.rank&&[0,1,2,3,4].every(k=>byRank[lo+k]))return[0,1,2,3,4].map(k=>byRank[lo+k][0]);
+    }
+  }
+  const bomb=ranks.find(r=>byRank[r].length>=4);
+  if(bomb&&Math.random()<0.5)return byRank[bomb].slice(0,4);
+  return null;
+}
+function aiAct(p){
+  if(S.over)return;
+  drawCards(p,1);
+  const dir=p.side==='blue'?1:-1;
+  const dirs=[[dir,0],[0,-1],[0,1],[-dir,0]];
+  let moved=false;
+  for(const[dx,dy]of dirs){
+    const x=p.x+dx,y=p.y+dy;
+    if(x<0||y<0||x>=S.cols||y>=S.rows||playerAt(x,y))continue;
+    const c=cellAt(x,y);
+    if(!c.gate){moveTo(p,x,y,null);moved=true;break;}
+    const gate={...c.gate};
+    if(c.terrain==='mountain')gate.rank+=1;
+    const play=findPlay(p,gate);
+    if(play){
+      const combo=comboOf(play.map(i=>p.hand[i]));
+      spendCards(p,play);
+      log(p.emoji+' '+p.name+'出'+comboName(combo)+'压过'+c.gate.label+'，前进');
+      moveTo(p,x,y,combo);moved=true;break;
+    }
+  }
+  if(!moved)log(p.emoji+' '+p.name+'压不住，摸牌过');
+  if(!S.over)endTurn();
+}
+
+cv.addEventListener('pointerdown',e=>{
+  if(S.turn!==0||S.over)return;
+  const r=cv.getBoundingClientRect();
+  const x=Math.floor((e.clientX-r.left-OX)/CELL),y=Math.floor((e.clientY-r.top-OY)/CELL);
+  const me=S.players[0];
+  if(Math.abs(x-me.x)+Math.abs(y-me.y)===1&&x>=0&&y>=0&&x<S.cols&&y<S.rows&&!playerAt(x,y)){
+    S.target={x,y};renderPanel();
+  }
+});
+document.getElementById('newBtn').onclick=()=>{document.getElementById('over').style.display='none';newGame();};
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#0b2a1a';ctx.fillRect(0,0,W,H);
+  if(!S){requestAnimationFrame(draw);return;}
+  const me=S.players[0];
+  for(let x=0;x<S.cols;x++)for(let y=0;y<S.rows;y++){
+    const c=cellAt(x,y);if(!c)continue;
+    const px=OX+x*CELL,py=OY+y*CELL;
+    ctx.fillStyle=c.owner==='blue'?'rgba(60,140,255,.30)':c.owner==='red'?'rgba(255,80,80,.30)':'rgba(255,255,255,.06)';
+    if(c.terrain==='forest')ctx.fillStyle='rgba(30,120,60,.55)';
+    if(c.terrain==='river')ctx.fillStyle='rgba(40,110,200,.55)';
+    if(c.terrain==='mountain')ctx.fillStyle='rgba(130,110,90,.55)';
+    ctx.fillRect(px+1,py+1,CELL-2,CELL-2);
+    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.strokeRect(px+1,py+1,CELL-2,CELL-2);
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    if(x===0&&y===2){ctx.font=CELL*0.5+'px serif';ctx.fillText('🏠',px+CELL/2,py+CELL/2);}
+    if(x===S.cols-1&&y===2){ctx.font=CELL*0.5+'px serif';ctx.fillText('🏯',px+CELL/2,py+CELL/2);}
+    if(c.terrain!=='plain'){ctx.font=CELL*0.34+'px serif';ctx.fillText({mountain:'⛰️',river:'🌊',forest:'🌲'}[c.terrain],px+CELL/2,py+CELL*0.26);}
+    if(c.gate){
+      ctx.fillStyle='#fff';ctx.font='bold '+Math.max(11,CELL*0.3)+'px sans-serif';
+      ctx.fillText(c.gate.label,px+CELL/2,py+CELL*0.72);
+    }
+    // 可走高亮
+    if(S.turn===0&&Math.abs(x-me.x)+Math.abs(y-me.y)===1&&!playerAt(x,y)){
+      ctx.strokeStyle='#ffd24d';ctx.lineWidth=2.5;ctx.strokeRect(px+2,py+2,CELL-4,CELL-4);ctx.lineWidth=1;
+    }
+    if(S.target&&S.target.x===x&&S.target.y===y){
+      ctx.strokeStyle='#ff5c5c';ctx.lineWidth=3;ctx.strokeRect(px+2,py+2,CELL-4,CELL-4);ctx.lineWidth=1;
+    }
+  }
+  S.players.forEach(p=>{
+    const px=OX+(p.x+0.5)*CELL,py=OY+(p.y+0.5)*CELL;
+    ctx.beginPath();ctx.arc(px,py,CELL*0.36,0,6.29);
+    ctx.fillStyle=p.side==='blue'?'#2a6eff':'#e83a3a';ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;
+    ctx.font=CELL*0.42+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(p.emoji,px,py);
+    ctx.fillStyle='#fff';ctx.font='bold '+Math.max(10,CELL*0.24)+'px sans-serif';
+    ctx.fillText(p.name+' '+p.hand.length+'张',px,py-CELL*0.5);
+  });
+  requestAnimationFrame(draw);
+}
+newGame();requestAnimationFrame(draw);
+fetch('/api/plays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'card-clash'})}).catch(()=>{});
+</script>
+</body>
+</html>
