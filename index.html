@@ -636,6 +636,7 @@
     <a class="tile c2 t2" href="/games/city-race/"><img class="cover" src="/games/city-race/img/cover2.png?v=1" alt="城市飙车"><div class="top">🏙️ 城市飙车</div><div class="plays" id="plays-city-race">TOP2 · 玩过 0 次</div></a>
     <a class="tile c11 t11" href="/messages/"><div class="top">💬 留言板</div></a>
   </div>
+  <button id="refreshBtn" title="刷新" style="position:fixed;right:12px;bottom:56px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:rgba(20,20,50,.85);color:#fff;font-size:20px;cursor:pointer;z-index:50">↻</button>
   <div id="skins" style="position:fixed;right:12px;bottom:12px;display:flex;gap:8px;z-index:50">
     <button data-t="neon" title="霓虹街机" style="width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#ff2bd6 50%,#27f3ff 50%);cursor:pointer">🎨</button>
     <button data-t="galaxy" title="星际银河" style="width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#a06bff 50%,#27e8ff 50%);cursor:pointer"></button>
@@ -656,6 +657,7 @@
   })();
 </script>
 <script>
+  document.getElementById('refreshBtn').onclick = function(){ location.reload(); };
   // 开机界面 1 秒后淡出
   setTimeout(function(){
     var sp = document.getElementById('splash');
