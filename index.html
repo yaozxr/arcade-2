@@ -626,7 +626,7 @@
     <a class="tile c1 t1" href="/games/castle-card/"><img class="cover" src="/games/castle-card/img/cover.png?v=3" alt="城堡卡牌攻防战"><div class="top">🏰 城堡卡牌攻防战</div><div class="plays" id="plays-castle-card">TOP1 · 玩过 0 次</div></a>
     <a class="tile c12 t12" id="newestTile" href="/games/castle-card/"></a>
     <a class="tile c3 t3" href="/games/space-fleet/"><img class="cover" src="/games/space-fleet/img/cover.png?v=1" alt="太空舰队"><div class="top">🚀 太空舰队</div><div class="plays" id="plays-space-fleet">TOP3 · 玩过 0 次</div></a>
-    <a class="tile c4 t4" href="/games/card-clash/"><img class="cover" src="/games/card-clash/img/cover.png?v=1" alt="压牌攻防"><div class="top">🃏 压牌攻防</div><div class="plays" id="plays-card-clash">TOP4 · 玩过 0 次</div></a>
+    <div class="tile c4 t4"><div class="top">TOP4</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c5 t5"><div class="top">TOP5</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c6 t6"><div class="top">TOP6</div><div class="plays">玩过 0 次</div></div>
     <div class="tile c7 t7"><div class="top">TOP7</div><div class="plays">玩过 0 次</div></div>
@@ -668,14 +668,11 @@
     document.getElementById('plays-castle-card').textContent = 'TOP1 · 玩过 ' + n + ' 次';
     var n3 = (d.counts && d.counts['space-fleet']) || 0;
     document.getElementById('plays-space-fleet').textContent = 'TOP3 · 玩过 ' + n3 + ' 次';
-    var n4 = (d.counts && d.counts['card-clash']) || 0;
-    document.getElementById('plays-card-clash').textContent = 'TOP4 · 玩过 ' + n4 + ' 次';
    }).catch(function(){});
 </script>
 <script>
 (function(){
   var GAMES = [
-    {id:'card-clash', name:'🃏 压牌攻防', url:'/games/card-clash/', cover:'/games/card-clash/img/cover.png?v=1', launched:'2026-12-12'},
     {id:'space-fleet', name:'🚀 太空舰队', url:'/games/space-fleet/', cover:'/games/space-fleet/img/cover.png?v=1', launched:'2026-12-12'},
     {id:'city-race', name:'🏙️ 城市飙车', url:'/games/city-race/', cover:'/games/city-race/img/cover2.png?v=1', launched:'2026-12-12'},
     {id:'castle-card', name:'🏰 城堡卡牌攻防战', url:'/games/castle-card/', cover:'/games/castle-card/img/cover.png?v=3', launched:'2026-12-09'},
