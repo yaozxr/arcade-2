@@ -166,6 +166,11 @@ function step(dt){
         break;
       }
     }
+    // 死了的那边全变成墙，球弹回来
+    if(!G.players[0].alive&&ball.y>1-ball.r){ball.y=1-ball.r;ball.vy=-Math.abs(ball.vy);}
+    if(!G.players[1].alive&&ball.y<ball.r){ball.y=ball.r;ball.vy=Math.abs(ball.vy);}
+    if(!G.players[2].alive&&ball.x<ball.r){ball.x=ball.r;ball.vx=Math.abs(ball.vx);}
+    if(!G.players[3].alive&&ball.x>1-ball.r){ball.x=1-ball.r;ball.vx=-Math.abs(ball.vx);}
     // 出界：从哪边出去，哪边掉命
     let outSide=-1;
     if(ball.y>1.02)outSide=0;else if(ball.y<-0.02)outSide=1;
@@ -249,6 +254,15 @@ function draw(t){
     ctx.shadowColor=COLORS[p.side];ctx.shadowBlur=12;
     ctx.beginPath();ctx.roundRect(X(r.x),Y(r.y),r.w*SZ,r.h*SZ,6);ctx.fill();
     ctx.shadowBlur=0;
+  });
+  // 死边墙
+  G.players.forEach(p=>{
+    if(p.alive)return;
+    ctx.fillStyle='rgba(150,150,170,.85)';
+    if(p.side===0)ctx.fillRect(X(0),Y(0.985),SZ,SZ*0.015);
+    else if(p.side===1)ctx.fillRect(X(0),Y(0),SZ,SZ*0.015);
+    else if(p.side===2)ctx.fillRect(X(0),Y(0),SZ*0.015,SZ);
+    else ctx.fillRect(X(0.985),Y(0),SZ*0.015,SZ);
   });
   // 炮塔
   G.players.forEach(p=>{
