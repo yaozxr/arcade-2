@@ -107,6 +107,7 @@
   <button class="tbtn" id="soundBtn">🔊</button>
   <button class="tbtn" id="restartBtn">↻ 重开</button>
 </div>
+<div id="whoInfo" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(20,16,40,.88);border:1.5px solid #ffd24d;border-radius:14px;padding:5px 16px;font-size:16px;font-weight:bold;color:#fff;display:none;pointer-events:none;white-space:nowrap"></div>
 <div id="hint"></div>
 <div id="info"></div>
 <div id="log"></div>
@@ -2941,7 +2942,14 @@ function renderHand(){
   };
   hand.appendChild(end);
 }
-function showInfo(p){ return; // 信息卡去掉（手机窄挡路）
+function showInfo(p){
+  var el=document.getElementById('whoInfo');
+  var d=TYPES[p.type];
+  var hearts='';
+  for(var hi=0;hi<p.maxHp;hi++) hearts+=hi<p.hp?'❤️':'🖤';
+  el.textContent=d.ico+' '+d.name+'（'+sideName(p.side)+'）血量 '+p.hp+'/'+p.maxHp+' '+hearts;
+  el.style.display='block';
+  return; // 旧信息卡不用了
   var el = document.getElementById('info');
   var d = TYPES[p.type];
   var r = attackRange(p);
@@ -2957,7 +2965,7 @@ function showInfo(p){ return; // 信息卡去掉（手机窄挡路）
     (p.onRoof ? '<br>🏠 在屋顶上' : '');
   el.style.display = 'block';
 }
-function hideInfo(){ document.getElementById('info').style.display = 'none'; }
+function hideInfo(){ document.getElementById('info').style.display = 'none'; document.getElementById('whoInfo').style.display='none'; }
 function renderAbilities(){
   var box = document.getElementById('abilities');
   box.innerHTML = '';
