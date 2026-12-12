@@ -21,10 +21,10 @@
 <body>
 <div id="bar">
   <a href="/">← 回街机厅</a>
-  <span class="score" id="s0" style="background:rgba(60,140,255,.35)">🔵你 0砖 ❤️❤️❤️</span>
-  <span class="score" id="s1" style="background:rgba(255,80,80,.35)">🔴电脑1 0砖 ❤️❤️❤️</span>
-  <span class="score" id="s2" style="background:rgba(80,220,120,.35)">🟢电脑2 0砖 ❤️❤️❤️</span>
-  <span class="score" id="s3" style="background:rgba(255,200,60,.35)">🟡电脑3 0砖 ❤️❤️❤️</span>
+  <span class="score" id="s0" style="background:rgba(60,140,255,.35)">🔵你 0砖 ❤️×15</span>
+  <span class="score" id="s1" style="background:rgba(255,80,80,.35)">🔴电脑1 0砖 ❤️×15</span>
+  <span class="score" id="s2" style="background:rgba(80,220,120,.35)">🟢电脑2 0砖 ❤️×15</span>
+  <span class="score" id="s3" style="background:rgba(255,200,60,.35)">🟡电脑3 0砖 ❤️×15</span>
   <button id="modeBtn">模式：小局</button>
   <button id="startBtn">开始</button>
   <button id="newBtn">重开</button>
@@ -47,7 +47,7 @@ const NAMES=['你','电脑1','电脑2','电脑3'];
 let G=null;
 function newGame(){
   G={running:false,over:false,time:0,turretT:0,mode:(window.__mode||'small'),round:1,bricks:[],balls:[],
-     players:[0,1,2,3].map(i=>({side:i,pos:0.5,score:0,lives:3,alive:true}))};
+     players:[0,1,2,3].map(i=>({side:i,pos:0.5,score:0,lives:15,alive:true}))};
   // 中间大片砖块
   makeBricks();
   spawnBall(0);
@@ -75,7 +75,7 @@ function spawnBall(owner){
 }
 function updateScores(){
   G.players.forEach((p,i)=>{
-    document.getElementById('s'+i).textContent=['🔵','🔴','🟢','🟡'][i]+NAMES[i]+' '+p.score+'砖 '+(p.alive?'❤️'.repeat(p.lives):'💀淘汰');
+    document.getElementById('s'+i).textContent=['🔵','🔴','🟢','🟡'][i]+NAMES[i]+' '+p.score+'砖 '+(p.alive?'❤️×'+p.lives:'💀淘汰');
   });
 }
 const PAD_LEN=0.20,PAD_T=0.018;
@@ -274,7 +274,7 @@ function draw(t){
     ctx.textAlign='center';
     ctx.fillText('你守下面，拖动挡板接球',X(0.5),Y(0.90));
     ctx.font=Math.max(13,SZ*0.026)+'px sans-serif';
-    ctx.fillText('金砖打到变3个球 · 紫砖给一边加砖 · 掉3次淘汰 · 砖打得多赢',X(0.5),Y(0.94));
+    ctx.fillText('金砖打到变3个球 · 紫砖给一边加砖 · 掉15次淘汰 · 砖打得多赢',X(0.5),Y(0.94));
   }
   requestAnimationFrame(draw);
 }
