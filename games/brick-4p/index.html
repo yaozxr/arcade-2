@@ -54,13 +54,18 @@ function newGame(){
   updateScores();
 }
 function makeBricks(){
-  const n=13,cell=0.56/n;
-  for(let cx=0;cx<n;cx++)for(let cy=0;cy<n;cy++){
-    const dx=cx-(n-1)/2,dy=cy-(n-1)/2;
-    if(Math.abs(dx)+Math.abs(dy)>6)continue;
+  // 长方形砖块，一排排的，切成四个三角形拼成大正方形
+  const bw=0.078,bh=0.034,gapx=0.006,gapy=0.008;
+  const cols=7,rows=15;
+  const totalW=cols*bw+(cols-1)*gapx,totalH=rows*bh+(rows-1)*gapy;
+  const x0=0.5-totalW/2,y0=0.5-totalH/2;
+  for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++){
+    const px=x0+cx*(bw+gapx)+bw/2,py=y0+cy*(bh+gapy)+bh/2;
+    const dx=px-0.5,dy=py-0.5;
+    if(Math.abs(dx)+Math.abs(dy)>0.30)continue;
     const t=Math.random();
     const quad=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);
-    G.bricks.push({x:0.22+cx*cell,y:0.22+cy*cell,w:cell*0.92,h:cell*0.88,
+    G.bricks.push({x:px-bw/2,y:py-bh/2,w:bw,h:bh,
       type:t<0.07?'split':(t<0.12?'add':'normal'),quad});
   }
 }
