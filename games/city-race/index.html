@@ -109,9 +109,13 @@ var ROUTE=[[700,1200],[1400,700],[2100,1700],[2800,700],[3400,1200],[3680,1200]]
 
 function newRace(){
   player=makeRacer(START.x,START.y,'#e53935',true,'你');
-  opponents=[makeRacer(START.x,START.y-90,'#1e88e5',false,'蓝车'),
-             makeRacer(START.x,START.y+90,'#43a047',false,'绿车'),
-             makeRacer(START.x-40,START.y-180,'#fb8c00',false,'橙车')];
+  opponents=[];
+  var cols=['#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1','#c0ca33','#6d4c41','#546e7a','#d81b60','#3949ab','#00897b','#f4511e'];
+  var names=['蓝车','绿车','橙车','紫车','青车','黄车','棕车','灰车','粉车','靛车','碧车','红橙车'];
+  for(var oi=0;oi<12;oi++){
+    var o=makeRacer(START.x-(oi%3)*55,START.y-330+oi*60,cols[oi],false,names[oi]);
+    o.wp=0;opponents.push(o);
+  }
   opponents.forEach(function(o){o.v=0;});
   shells=[];floats=[];redRuns=0;finished=0;
   bikes.forEach(function(b){b.taken=false;});
