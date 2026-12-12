@@ -98,7 +98,7 @@ function newGame(){
 }
 let shipId=1;
 function addShip(side,x,y){
-  const sh={id:shipId++,side,x,y,hp:5,maxhp:5,fuel:30,crew:2,parts:['cannon'],acts:2,shieldUp:false,broken:{},pull:0};
+  const sh={id:shipId++,side,x,y,hp:5,maxhp:5,fuel:30,crew:2,crewPeak:2,parts:['cannon'],acts:2,shieldUp:false,broken:{},pull:0};
   S.ships.push(sh);return sh;
 }
 function shipAt(x,y){return S.ships.find(s=>s.x===x&&s.y===y);}
@@ -135,7 +135,7 @@ function renderPanel(){
   addBtn(btns,'☀️ 占恒星建戴森球/占行星(⚡6)',()=>capture(sh),my&&sh.acts>0&&adjacentPlanet(sh)&&S.res.blue.energy>=6);
   addBtn(btns,'⛽ 补油',()=>refuel(sh),my&&canRefuel(sh));
   const pool=crewPool(sh);
-  addBtn(btns,'🧑‍🚀 接船员上船'+(pool?'（这儿有'+pool.count+'人）':'（要开到自己的行星旁）'),()=>{pool.take();sh.crew++;sh.acts++;log('接了一名船员上船，能多干一件事');updateBar();renderPanel();},my&&pool&&pool.count>0);
+  addBtn(btns,'🧑‍🚀 接船员上船'+(pool?'（这儿有'+pool.count+'人）':'（要开到自己的行星旁）'),()=>{pool.take();sh.crew++;if(sh.crew>(sh.crewPeak||0)){sh.acts++;sh.crewPeak=sh.crew;}log('接了一名船员上船，能多干一件事');updateBar();renderPanel();},my&&pool&&pool.count>0);
   addBtn(btns,'🧑‍🚀 放船员下去',()=>{if(sh.crew>1){sh.crew--;pool.give();log('一名船员下船，留在'+pool.name);updateBar();renderPanel();}},my&&pool&&sh.crew>1);
   if(nearOwnStar(sh)){
     PART_KEYS.forEach(k=>{
@@ -262,7 +262,7 @@ function startTurn(side){
   S.res[side].energy+=4;
   S.nstars.forEach(p=>{if(p.owner===side)S.res[side].energy+=3;});
   S.ships.filter(s=>s.side===side).forEach(sh=>{
-    sh.acts=Math.max(1,sh.crew);
+    sh.acts=Math.max(1,sh.crew);sh.crewPeak=sh.crew;
     if(sh.parts.includes('repair')&&!sh.broken.repair&&sh.hp<sh.maxhp)sh.hp++;
     if(sh.parts.includes('shield'))sh.shieldUp=true;
     if(nearOwnStar(sh))sh.broken={};
