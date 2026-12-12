@@ -38,6 +38,9 @@
 </div>
 <div id="tip"></div>
 <a id="homeBtn" href="/">🏠 首页</a>
+<div id="joyBase" style="position:absolute;left:22px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45);z-index:7">
+  <div id="joyKnob" style="position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.75);transform:translate(-50%,-50%)"></div>
+</div>
 <button id="useBtn">🚀 用零件</button>
 <button id="actBtn">🚲 上下车</button>
 <div id="overlay"></div>
@@ -396,15 +399,19 @@ document.getElementById('actBtn').addEventListener('pointerdown',function(e){e.p
 addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;
   if(e.key===' ')usePart(); if(e.key.toLowerCase()==='e')toggleRide();});
 addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
-var joyId=null,joyC=null;
-cv.addEventListener('pointerdown',function(e){joyId=e.pointerId;joyC={x:e.clientX,y:e.clientY};joy={x:0,y:0};});
-cv.addEventListener('pointermove',function(e){
-  if(e.pointerId!==joyId||!joyC)return;
-  var dx=e.clientX-joyC.x,dy=e.clientY-joyC.y,d=Math.hypot(dx,dy);
-  joy=d>8?{x:dx/(d||1),y:dy/(d||1)}:{x:0,y:0};
-});
-function joyEnd(e){if(e.pointerId===joyId){joyId=null;joy=null;}}
-cv.addEventListener('pointerup',joyEnd);cv.addEventListener('pointercancel',joyEnd);
+var joyId=null;
+var joyBase=document.getElementById('joyBase'),joyKnob=document.getElementById('joyKnob');
+function joyMove(e){
+  var r=joyBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  var dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy),max=44;
+  var kx=d>max?dx/d*max:dx,ky=d>max?dy/d*max:dy;
+  joyKnob.style.transform='translate(calc(-50% + '+kx+'px),calc(-50% + '+ky+'px))';
+  joy=d>10?{x:dx/(d||1),y:dy/(d||1)}:{x:0,y:0};
+}
+joyBase.addEventListener('pointerdown',function(e){e.preventDefault();joyId=e.pointerId;joyBase.setPointerCapture(e.pointerId);joyMove(e);});
+joyBase.addEventListener('pointermove',function(e){if(e.pointerId===joyId)joyMove(e);});
+function joyEnd(e){if(e.pointerId===joyId){joyId=null;joy=null;joyKnob.style.transform='translate(-50%,-50%)';}}
+joyBase.addEventListener('pointerup',joyEnd);joyBase.addEventListener('pointercancel',joyEnd);
 
 /* ---------- 画 ---------- */
 function sx(x){return W/2+(x-player.x);}
