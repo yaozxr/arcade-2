@@ -2941,7 +2941,8 @@ function renderHand(){
   };
   hand.appendChild(end);
 }
-function showInfo(p){
+function showInfo(p){ return; // 信息卡去掉（手机窄挡路）
+  if(false){
   var el = document.getElementById('info');
   var d = TYPES[p.type];
   var r = attackRange(p);
