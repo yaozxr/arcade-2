@@ -90,7 +90,7 @@ function persist(){try{localStorage.setItem('cityRaceSave',JSON.stringify(save))
 var SLOTS=[['front','前面'],['back','后面'],['bottom','下面'],['top','上面']];
 
 /* ---------- 状态 ---------- */
-var playing=false,startT=0,redRuns=0,finished=0;
+var playing=false,startT=0,redRuns=0,finished=0,police=null,chaseT=0;
 var player=null,opponents=[],shells=[],floats=[],shake=0;
 var keys={},joy=null;
 var IMG={};
@@ -117,7 +117,7 @@ function newRace(){
     o.wp=0;opponents.push(o);
   }
   opponents.forEach(function(o){o.v=0;});
-  shells=[];floats=[];redRuns=0;finished=0;
+  shells=[];floats=[];redRuns=0;finished=0;police=null;chaseT=0;
   bikes.forEach(function(b){b.taken=false;});
   document.getElementById('goal').textContent='🏁 冲向终点！红灯只能闯一次，撞行人输';
 }
@@ -135,15 +135,19 @@ function showGarage(){
     '红灯只能闯一次 · 撞到行人直接输 · 自行车道能抄近路（停车借共享单车）<br>能撞对手，撞哪坏哪（80%）· 前二名选零件改装，万物皆可改</p>';
   html+='<div class="row"><button class="selbtn'+(save.vehicle==='car'?' on':'')+'" id="vCar">🚗 汽车（快）</button>'+
         '<button class="selbtn'+(save.vehicle==='moto'?' on':'')+'" id="vMoto">🏍️ 摩托车（灵活）</button></div>';
-  html+='<p>把零件装到车上（点零件，再点位置）：</p><div class="row" id="partRow">';
+  html+='<p>🔧 组装你的车：点零件，再点车的面装上去</p>';
+  html+='<div style="position:relative;width:300px;height:190px;margin:4px auto;background:#263238;border-radius:18px">';
+  html+='<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:84px">'+(save.vehicle==='moto'?'🏍️':'🚗')+'</div>';
+  var facePos={front:'right:8px;top:50%;transform:translateY(-50%)',back:'left:8px;top:50%;transform:translateY(-50%)',
+               bottom:'left:50%;bottom:8px;transform:translateX(-50%)',top:'left:50%;top:8px;transform:translateX(-50%)'};
+  SLOTS.forEach(function(sl){
+    var cur=save.equip[sl[0]];
+    html+='<button class="partbtn" data-slot="'+sl[0]+'" style="position:absolute;'+facePos[sl[0]]+'">'+sl[1]+'面<br>'+(cur?PARTS[cur].name:'（空）')+'</button>';
+  });
+  html+='</div><div class="row" id="partRow">';
   save.owned.forEach(function(id){
     var eq=slotOf(id);
     html+='<button class="partbtn'+(eq?' on':'')+'" data-part="'+id+'">'+PARTS[id].name+(eq?'（'+SLOTS.filter(function(s){return s[0]===eq;})[0][1]+'）':'')+'</button>';
-  });
-  html+='</div><div class="row" id="slotRow">';
-  SLOTS.forEach(function(s){
-    var cur=save.equip[s[0]];
-    html+='<button class="partbtn" data-slot="'+s[0]+'">'+s[1]+'：'+(cur?PARTS[cur].name:'空')+'</button>';
   });
   html+='</div><button class="bigbtn" id="goBtn">🏁 出发！</button>';
   overlay.innerHTML=html;overlay.style.display='flex';
@@ -236,8 +240,7 @@ function update(dt,t){
     if(Math.abs(p.x-L.x)<26&&Math.abs(p.y-L.y)<70&&p.mode==='drive'&&Math.abs(p.v)>60){
       if(lightState(L,t)==='red'&&!L.counted){
         L.counted=true;redRuns++;
-        if(redRuns>=2){lose('🚦 闯了两次红灯，输了！');}
-        else tip('⚠️ 闯红灯一次！再闯就输了');
+        startChase('🚦 闯红灯了！警察来追你，甩掉他就不算输！');
       }
     }
     if(Math.abs(p.x-L.x)>120)L.counted=false;
@@ -247,9 +250,24 @@ function update(dt,t){
     pd.x+=Math.cos(pd.a)*pd.sp*dt;pd.y+=Math.sin(pd.a)*pd.sp*dt;pd.walk+=dt*8;
     if(pd.x<60||pd.x>WORLD_W-60||pd.y<60||pd.y>WORLD_H-60||inBuilding(pd.x,pd.y,6))pd.a+=Math.PI*rand(0.7,1.3);
     if(p.mode==='drive'&&p.fly<=0&&Math.hypot(p.x-pd.x,p.y-pd.y)<34&&Math.abs(p.v)>40){
-      lose('🚶 撞到行人了，输了！');
+      startChase('🚶 撞到行人了！警察来追你，甩掉他就不算输！');pd.x+=rand(-200,200);pd.y+=rand(-200,200);
     }
   });
+  /* 警察追逐 */
+  if(police){
+    chaseT-=dt;
+    var pdx=p.x-police.x,pdy=p.y-police.y,pd2=Math.hypot(pdx,pdy);
+    var pta=Math.atan2(pdy,pdx),pda=((pta-police.a+Math.PI*3)%(Math.PI*2))-Math.PI;
+    police.a+=clamp(pda,-2.6*dt,2.6*dt);
+    police.v=Math.min(345,police.v+300*dt);
+    police.x+=Math.cos(police.a)*police.v*dt;
+    police.y+=Math.sin(police.a)*police.v*dt;
+    collideWorld(police);
+    if(pd2<46&&p.fly<=0){lose('👮 被警察抓住了，输了！');}
+    else if(chaseT<=0){police=null;tip('🎉 甩掉警察了！不算输，继续飙！');}
+    else if(((chaseT*2)|0)!==(((chaseT+dt)*2)|0))
+      document.getElementById('goal').textContent='👮 警察追你！再甩 '+Math.ceil(chaseT)+' 秒';
+  }
   /* 对手 */
   opponents.forEach(function(o){
     if(o.done)return;
@@ -298,6 +316,11 @@ function update(dt,t){
   if(Math.hypot(p.x-FINISH.x,p.y-FINISH.y)<130&&playing){
     p.rank=finished+1;win(p.rank,sec);
   }
+}
+function startChase(msg){
+  if(police){chaseT=Math.max(chaseT,18);tip(msg);return;}
+  police=makeRacer(player.x-Math.cos(player.a)*420,player.y-Math.sin(player.a)*420,'#1565c0',false,'👮警察');
+  police.v=200;chaseT=18;tip(msg);
 }
 function lose(msg){
   if(!playing)return;playing=false;
@@ -1088,6 +1111,7 @@ function draw(t){
   });
   /* 对手与玩家 */
   opponents.forEach(drawCar);
+  if(police)drawCar(police);
   if(player.mode==='drive')drawCar(player);
   else{
     var img2=IMG.boy,x2=sx(player.x),y2=sy(player.y),bob2=Math.abs(Math.sin(player.walk))*5;
