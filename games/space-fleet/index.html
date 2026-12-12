@@ -76,8 +76,10 @@ function newGame(){
   S={round:1,turn:'blue',sel:null,mode:null,over:false,
      res:{blue:{energy:10,rock:2,crew:4},red:{energy:10,rock:2,crew:4}},
      stars:{blue:{x:1,y:10,side:'blue'},red:{x:18,y:10,side:'red'}},
-     planets:[],rocks:[],ships:[],drops:[],
+     planets:[],rocks:[],ships:[],drops:[],nstars:[],
      bh:{x:rnd(8,11),y:rnd(7,12)}};
+  const spos=[[5,7],[5,12],[9,9],[10,11],[14,7],[14,12]];
+  spos.forEach(p=>S.nstars.push({x:p[0],y:p[1],owner:null,dyson:0}));
   const ppos=[[5,4],[5,15],[9,3],[10,16],[14,4],[14,15]];
   const pcol=['#4da3ff','#ff9d5c','#7dff9a','#d98cff','#ffd24d','#5ce8e0'];
   ppos.forEach((p,i)=>S.planets.push({x:p[0],y:p[1],owner:null,dyson:0,color:pcol[i],r:0.34+ (i%3)*0.05}));
@@ -85,6 +87,7 @@ function newGame(){
   while(S.rocks.length<16&&tries++<400){
     const x=rnd(2,17),y=rnd(1,18);
     if(S.planets.some(p=>dist(p,{x,y})<2))continue;
+    if(S.nstars.some(p=>dist(p,{x,y})<2))continue;
     if(dist(S.bh,{x,y})<2)continue;
     if(S.rocks.some(r=>r.x===x&&r.y===y))continue;
     S.rocks.push({x,y});
@@ -100,7 +103,7 @@ function addShip(side,x,y){
 }
 function shipAt(x,y){return S.ships.find(s=>s.x===x&&s.y===y);}
 function planetAt(x,y){return S.planets.find(p=>p.x===x&&p.y===y);}
-function starAt(x,y){return [S.stars.blue,S.stars.red].find(s=>s.x===x&&s.y===y);}
+function starAt(x,y){return [S.stars.blue,S.stars.red].concat(S.nstars).find(s=>s.x===x&&s.y===y);}
 function rockAt(x,y){return S.rocks.find(r=>r.x===x&&r.y===y);}
 function occupied(x,y){return shipAt(x,y)||planetAt(x,y)||starAt(x,y);}
 function moveRange(sh){return 3+(sh.parts.includes('thruster')?2:0);}
@@ -118,7 +121,7 @@ function renderPanel(){
   btns.innerHTML='';
   const sh=S.sel;
   if(!sh||!S.ships.includes(sh)){
-    info.innerHTML='点你的飞船（蓝色）开始。占行星建戴森球得能量 ⚡，采岩石 🪨 造飞船，中间藏着看不见的黑洞 🕳️！哪边飞船全没了哪边输。';
+    info.innerHTML='点你的飞船（蓝色）开始。占中间的恒星建戴森球得能量 ⚡，占行星得船员，采岩石 🪨 造飞船，中间藏着看不见的黑洞 🕳️！哪边飞船全没了哪边输。';
     addBtn(btns,'🏭 在恒星造飞船（⚡8+🪨2）',()=>buildShip('blue'),S.res.blue.energy>=8&&S.res.blue.rock>=2&&S.turn==='blue');
     return;
   }
@@ -129,7 +132,7 @@ function renderPanel(){
   addBtn(btns,'🔫 开炮',()=>{S.mode='shoot';renderPanel();},my&&sh.acts>0&&!sh.broken.cannon,S.mode==='shoot');
   if(sh.parts.includes('missile'))addBtn(btns,'🎯 导弹(⚡2)',()=>{S.mode='missile';renderPanel();},my&&sh.acts>0&&S.res.blue.energy>=2&&!sh.broken.missile,S.mode==='missile');
   addBtn(btns,'⛏️ 采矿',()=>mine(sh),my&&sh.acts>0&&adjacentRock(sh));
-  addBtn(btns,'🪐 占行星建戴森球(⚡6)',()=>capture(sh),my&&sh.acts>0&&adjacentPlanet(sh)&&S.res.blue.energy>=6);
+  addBtn(btns,'☀️ 占恒星建戴森球/占行星(⚡6)',()=>capture(sh),my&&sh.acts>0&&adjacentPlanet(sh)&&S.res.blue.energy>=6);
   addBtn(btns,'⛽ 补油',()=>refuel(sh),my&&canRefuel(sh));
   addBtn(btns,'🧑‍🚀 船员+1',()=>{if(S.res.blue.crew>0){S.res.blue.crew--;sh.crew++;sh.acts++;log('派了一名船员上船，能多干一件事');updateBar();renderPanel();}},my&&S.res.blue.crew>0);
   addBtn(btns,'🧑‍🚀 船员-1',()=>{if(sh.crew>1){sh.crew--;S.res.blue.crew++;log('一名船员下船回恒星');updateBar();renderPanel();}},my&&sh.crew>1);
@@ -146,7 +149,7 @@ function addBtn(parent,label,fn,enabled,on){
   if(on)b.className='on';b.onclick=fn;parent.appendChild(b);
 }
 function adjacentRock(sh){return S.rocks.find(r=>dist(r,sh)===1);}
-function adjacentPlanet(sh){return S.planets.find(p=>dist(p,sh)===1&&p.owner!==sh.side);}
+function adjacentPlanet(sh){return S.nstars.find(p=>dist(p,sh)===1&&p.owner!==sh.side)||S.planets.find(p=>dist(p,sh)===1&&p.owner!==sh.side);}
 function nearOwnStar(sh){return dist(sh,S.stars[sh.side])<=2;}
 function canRefuel(sh){
   if(sh.fuel>=30)return false;
@@ -186,9 +189,9 @@ function mine(sh){
 }
 function capture(sh){
   const p=adjacentPlanet(sh);if(!p)return;
-  S.res[sh.side].energy-=6;p.owner=sh.side;p.dyson=4;sh.acts--;
-  S.res[sh.side].crew+=2;
-  log((sh.side==='blue'?'你':'电脑')+'占领行星并建了戴森球 🪐 每回合+⚡3，船员+2');
+  S.res[sh.side].energy-=6;p.owner=sh.side;sh.acts--;
+  if(S.nstars.includes(p)){p.dyson=4;log((sh.side==='blue'?'你':'电脑')+'占领恒星并建了戴森球 ☀️ 每回合+⚡3');}
+  else{S.res[sh.side].crew+=3;log((sh.side==='blue'?'你':'电脑')+'占领行星 🪐 船员+3');}
   updateBar();renderPanel();
 }
 function breakChance(sh){return Math.max(0.02,0.22-sh.crew*0.045);}
@@ -200,7 +203,7 @@ function shoot(sh,tx,ty,kind){
   const part=kind==='missile'?'missile':'cannon';
   if(Math.random()<breakChance(sh)){sh.broken[part]=true;log('💥 '+PARTS[part].name+'坏了！船员多坏得少，回恒星旁修');renderPanel();return true;}
   const target=shipAt(tx,ty);
-  const planet=planetAt(tx,ty);
+  const planet=S.nstars.find(p=>p.x===tx&&p.y===ty);
   const dmg=kind==='missile'?2:1;
   if(target&&target.side!==sh.side){
     if(target.shieldUp){target.shieldUp=false;log('🛡️ 护盾挡住了炮击！');}
@@ -250,7 +253,7 @@ function checkEnd(){
 function startTurn(side){
   S.turn=side;
   S.res[side].energy+=4;
-  S.planets.forEach(p=>{if(p.owner===side)S.res[side].energy+=3;});
+  S.nstars.forEach(p=>{if(p.owner===side)S.res[side].energy+=3;});
   S.ships.filter(s=>s.side===side).forEach(sh=>{
     sh.acts=Math.max(1,sh.crew);
     if(sh.parts.includes('repair')&&!sh.broken.repair&&sh.hp<sh.maxhp)sh.hp++;
@@ -268,7 +271,7 @@ function startTurn(side){
   });
   // 恒星引力：3格内，越大吸得越快，最快两回合一格
   [...S.ships].forEach(sh=>{
-    [S.stars.blue,S.stars.red].forEach(st=>{
+    [S.stars.blue,S.stars.red].concat(S.nstars).forEach(st=>{
       const d=dist(sh,st);
       if(d<=3&&d>0){
         sh.pull+=shipSize(sh)*0.22;
@@ -295,10 +298,10 @@ function aiTurn(){
     while(sh.acts>0&&guard++<6&&S.ships.includes(sh)&&!S.over){
       if(canRefuel(sh)&&sh.fuel<10){refuel(sh);continue;}
       const enemy=S.ships.filter(s=>s.side==='blue').sort((a,b)=>dist(a,sh)-dist(b,sh))[0];
-      const enemyPlanet=S.planets.find(p=>p.owner==='blue'&&dist(p,sh)<=4);
+      const enemyPlanet=S.nstars.find(p=>p.owner==='blue'&&dist(p,sh)<=4);
       if(enemy&&dist(enemy,sh)<=4&&!sh.broken.cannon){shoot(sh,enemy.x,enemy.y,'cannon');continue;}
       if(enemyPlanet&&dist(enemyPlanet,sh)<=4&&!sh.broken.cannon){shoot(sh,enemyPlanet.x,enemyPlanet.y,'cannon');continue;}
-      const freePlanet=S.planets.filter(p=>!p.owner).sort((a,b)=>dist(a,sh)-dist(b,sh))[0];
+      const freePlanet=S.nstars.concat(S.planets).filter(p=>!p.owner).sort((a,b)=>dist(a,sh)-dist(b,sh))[0];
       if(freePlanet&&dist(freePlanet,sh)===1&&S.res.red.energy>=6){capture(sh);continue;}
       const rock=adjacentRock(sh);
       if(rock&&S.res.red.rock<4){mine(sh);continue;}
@@ -345,8 +348,8 @@ cv.addEventListener('pointerdown',e=>{
   const clicked=shipAt(x,y);
   if(clicked&&clicked.side==='blue'){S.sel=clicked;S.mode=null;renderPanel();}
   else if(clicked){log('🔴 电脑飞船 血'+clicked.hp+' 船员'+clicked.crew+' 零件：'+clicked.parts.map(p=>PARTS[p].icon).join(''));}
-  else if(planetAt(x,y)){const p=planetAt(x,y);log('🪐 行星 '+(p.owner?(p.owner==='blue'?'你的戴森球 血'+p.dyson:'电脑的戴森球 血'+p.dyson):'没人占，占了建戴森球每回合+⚡3'));}
-  else if(starAt(x,y)){log('☀️ '+(starAt(x,y).side==='blue'?'你的恒星：造船、造零件、补油、修零件都在它旁边':'电脑的恒星'));}
+  else if(planetAt(x,y)){const p=planetAt(x,y);log('🪐 行星 '+(p.owner?(p.owner==='blue'?'你占的':'电脑占的'):'没人占，占了船员+3'));}
+  else if(starAt(x,y)){const st=starAt(x,y);log('☀️ '+(st.side?(st.side==='blue'?'你的老家恒星：造船、造零件、补油、修零件都在它旁边':'电脑的老家恒星'):(st.owner?(st.owner==='blue'?'你的戴森球 血'+st.dyson+'，每回合+⚡3':'电脑的戴森球 血'+st.dyson+'，打坏就能抢'):'没人占的恒星，占了建戴森球每回合+⚡3')));}
 });
 
 const bgStars=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.6+0.4,tw:Math.random()*6.28}));
@@ -382,12 +385,24 @@ function draw(t){
     ctx.strokeStyle=st.side==='blue'?'rgba(80,160,255,.5)':'rgba(255,90,90,.5)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(cx(st.x),cy(st.y),CELL*0.62,0,6.29);ctx.stroke();
   });
-  // 行星+戴森球
+  // 中间的恒星（可占领建戴森球）
+  S.nstars.forEach(st=>{
+    const g=ctx.createRadialGradient(cx(st.x),cy(st.y),2,cx(st.x),cy(st.y),CELL*1.3);
+    g.addColorStop(0,'#fff6c9');g.addColorStop(0.45,'#ffb84d');g.addColorStop(1,'rgba(255,140,0,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx(st.x),cy(st.y),CELL*1.3,0,6.29);ctx.fill();
+    ctx.font=CELL*0.95+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('☀️',cx(st.x),cy(st.y));
+    if(st.owner){
+      ctx.strokeStyle=st.owner==='blue'?'#4da3ff':'#ff5c5c';ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.arc(cx(st.x),cy(st.y),CELL*0.55,0,6.29);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(cx(st.x),cy(st.y),CELL*0.62,CELL*0.22,0.5,0,6.29);ctx.stroke();
+    }
+  });
+  // 行星
   S.planets.forEach(p=>{
     if(p.owner){
       ctx.strokeStyle=p.owner==='blue'?'#4da3ff':'#ff5c5c';ctx.lineWidth=2.5;
       ctx.beginPath();ctx.arc(cx(p.x),cy(p.y),CELL*0.52,0,6.29);ctx.stroke();
-      ctx.beginPath();ctx.ellipse(cx(p.x),cy(p.y),CELL*0.58,CELL*0.2,0.5,0,6.29);ctx.stroke();
     }
     const g=ctx.createRadialGradient(cx(p.x)-CELL*0.12,cy(p.y)-CELL*0.12,2,cx(p.x),cy(p.y),CELL*p.r);
     g.addColorStop(0,'#ffffff');g.addColorStop(0.35,p.color);g.addColorStop(1,'#101830');
