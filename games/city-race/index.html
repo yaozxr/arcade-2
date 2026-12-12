@@ -27,6 +27,7 @@
   .partbtn{background:#263238;color:#fff;border:2px solid #546e7a;border-radius:14px;padding:9px 13px;font-size:14px;font-weight:700;cursor:pointer}
   .partbtn.on{border-color:#ffe14a;background:#37474f}
   .partbtn:disabled{opacity:.35}
+  .slotbtn{z-index:2;font-size:12px;line-height:1.3;padding:5px 9px;max-width:118px;background:rgba(30,40,46,.88);box-shadow:0 2px 6px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -41,7 +42,7 @@
 <div id="joyBase" style="position:absolute;left:22px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45);z-index:7">
   <div id="joyKnob" style="position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.75);transform:translate(-50%,-50%)"></div>
 </div>
-<button id="useBtn">🚀 用零件</button>
+<div id="partBtns" style="position:absolute;right:104px;bottom:14px;z-index:7;display:flex;gap:10px"></div>
 <button id="actBtn">🚲 上下车</button>
 <div id="overlay"></div>
 
@@ -54,26 +55,26 @@ function rand(a,b){return a+Math.random()*(b-a);}
 function clamp(v,a,b){return v<a?a:(v>b?b:v);}
 
 /* ---------- 城市 ---------- */
-var WORLD_W=3800,WORLD_H=2400,BLOCK=340,STREET=150,CELLP=BLOCK+STREET;
+var WORLD_W=7600,WORLD_H=4400,BLOCK=340,STREET=150,CELLP=BLOCK+STREET;
 var buildings=[];
-for(var by=0;by<5;by++)for(var bx=0;bx<8;bx++){
+for(var by=0;by<9;by++)for(var bx=0;bx<16;bx++){
   buildings.push({x:bx*CELLP+STREET/2,y:by*CELLP+STREET/2,w:BLOCK,h:BLOCK,
     col:['#9aa7c4','#a8b0a0','#b5a58f','#8f9bb8','#a3a3b8','#c4a3a3'][(bx*3+by*7)%6],
     hgt:rand(0.6,1.4)});
 }
 /* 自行车道：穿过楼块的绿色小路（只有自行车和走路能进） */
 var bikeLanes=[];
-for(var i=0;i<6;i++){
+for(var i=0;i<14;i++){
   var b=buildings[(i*5+3)%buildings.length];
   bikeLanes.push({x1:b.x-40,y1:b.y+b.h/2,x2:b.x+b.w+40,y2:b.y+b.h/2});
 }
-var START={x:80,y:980}, FINISH={x:3430,y:980};
+var START={x:80,y:2450}, FINISH={x:7350,y:2450};
 var lights=[];
-for(var li=0;li<6;li++) lights.push({x:490+li*490,y:980,ph:li*1.7});
+for(var li=0;li<14;li++) lights.push({x:490+li*490,y:2450,ph:li*1.7});
 var bikes=[];
-for(var bi=0;bi<8;bi++) bikes.push({x:500+bi*420,y:895,taken:false});
+for(var bi=0;bi<16;bi++) bikes.push({x:500+bi*450,y:2365,taken:false});
 var peds=[];
-for(var pi=0;pi<26;pi++) peds.push({x:rand(300,WORLD_W-300),y:rand(200,WORLD_H-200),a:rand(0,6.28),sp:rand(28,55),walk:rand(0,6)});
+for(var pi=0;pi<70;pi++) peds.push({x:rand(300,WORLD_W-300),y:rand(200,WORLD_H-200),a:rand(0,6.28),sp:rand(28,55),walk:rand(0,6)});
 
 /* ---------- 零件 ---------- */
 var PARTS={
@@ -108,7 +109,7 @@ function makeRacer(x,y,col,isPlayer,name){
     parts:isPlayer?JSON.parse(JSON.stringify(save.equip)):{},broken:{},done:0,rank:0,
     tx:FINISH.x,ty:FINISH.y,wp:0,cool:0};
 }
-var ROUTE=[[980,980],[1470,490],[1960,1470],[2450,490],[2940,980],[3430,980]];
+var ROUTE=[[1470,2450],[1960,1470],[2940,3430],[3920,1470],[4900,3430],[5880,1960],[6860,2450],[7350,2450]];
 
 function newRace(){
   player=makeRacer(START.x,START.y,'#e53935',true,'你');
@@ -132,6 +133,166 @@ function floatText(x,y,t,c){floats.push({x:x,y:y,t:t,c:c||'#fff',age:0});}
 
 /* ---------- 车库界面（准备时间也算） ---------- */
 var overlay=document.getElementById('overlay');
+
+/* 车库组装区：手绘 SVG（车库背景 + 汽车/摩托侧视图 + 装在各面的零件） */
+var PART_SVG={ /* 局部坐标：挂载点在 (0,0)，零件朝 +y 方向伸出 */
+  booster:'<rect x="-9" y="-2" width="18" height="5" rx="1" fill="#455a64"/>'+
+    '<rect x="-7" y="2" width="14" height="15" rx="3" fill="url(#gMetal)" stroke="#37474f"/>'+
+    '<rect x="-7" y="7" width="14" height="3" fill="#e53935"/>'+
+    '<path d="M-6 17 L-10 25 L10 25 L6 17 Z" fill="#546e7a" stroke="#263238"/>'+
+    '<path d="M-8 26 Q0 46 8 26 Z" fill="#ff7043"><animate attributeName="opacity" values="1;.6;1" dur=".35s" repeatCount="indefinite"/></path>'+
+    '<path d="M-4 26 Q0 37 4 26 Z" fill="#ffee58"/>',
+  spring:'<rect x="-9" y="-2" width="18" height="4" rx="1" fill="#607d8b"/>'+
+    '<polyline points="0,2 -8,5 8,9 -8,13 8,17 -8,21 0,24" fill="none" stroke="#4dd0e1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<rect x="-11" y="24" width="22" height="5" rx="2" fill="#455a64" stroke="#263238"/>',
+  bigwheel:'<rect x="-2.5" y="-2" width="5" height="9" fill="#546e7a"/>'+
+    '<circle cx="0" cy="21" r="14" fill="#1b1b1b" stroke="#424242" stroke-width="3" stroke-dasharray="3 2.5"/>'+
+    '<circle cx="0" cy="21" r="8" fill="#ffca28" stroke="#ff8f00"/><circle cx="0" cy="21" r="2.5" fill="#5d4037"/>',
+  spoiler:'<line x1="-8" y1="0" x2="-8" y2="14" stroke="#37474f" stroke-width="3"/><line x1="8" y1="0" x2="8" y2="14" stroke="#37474f" stroke-width="3"/>'+
+    '<path d="M-19 13 Q0 9 19 13 L17 20 Q0 17 -17 20 Z" fill="#263238" stroke="#ffe14a" stroke-width="1.2"/>'+
+    '<rect x="-21" y="10" width="3" height="12" rx="1" fill="#e53935"/><rect x="18" y="10" width="3" height="12" rx="1" fill="#e53935"/>',
+  torque:'<rect x="-12" y="0" width="24" height="19" rx="3" fill="#607d8b" stroke="#263238"/>'+
+    '<line x1="-9" y1="5" x2="9" y2="5" stroke="#90a4ae" stroke-width="2"/><line x1="-9" y1="9" x2="9" y2="9" stroke="#90a4ae" stroke-width="2"/><line x1="-9" y1="13" x2="9" y2="13" stroke="#90a4ae" stroke-width="2"/>'+
+    '<rect x="-9" y="19" width="18" height="6" rx="2" fill="#e53935" stroke="#8e0000"/>'+
+    '<path d="M1 2 L-4 10 L0 10 L-2 17 L4 8 L0 8 Z" fill="#ffeb3b"/>',
+  extrawheel:'<rect x="-2" y="-2" width="4" height="8" fill="#546e7a"/>'+
+    '<circle cx="0" cy="15" r="9" fill="#1b1b1b"/><circle cx="0" cy="15" r="4.5" fill="#cfd8dc" stroke="#78909c"/><circle cx="0" cy="15" r="1.5" fill="#455a64"/>',
+  roofwheel:'<path d="M-10 0 L0 9 L10 0" fill="none" stroke="#546e7a" stroke-width="3" stroke-linejoin="round"/>'+
+    '<circle cx="0" cy="19" r="10" fill="#1b1b1b"/><circle cx="0" cy="19" r="5.5" fill="#4fc3f7" stroke="#0277bd"/>'+
+    '<path d="M-3 17 A3.5 3.5 0 1 1 -2 22" fill="none" stroke="#fff" stroke-width="1.3"/>',
+  cannon:'<circle cx="0" cy="3" r="7" fill="#455a64" stroke="#263238"/>'+
+    '<rect x="-5" y="4" width="10" height="22" rx="2" fill="#37474f" stroke="#1c262b"/>'+
+    '<rect x="-4" y="9" width="2" height="14" fill="#78909c"/>'+
+    '<rect x="-7" y="24" width="14" height="5" rx="1.5" fill="#212121"/>',
+  arm:'<circle cx="0" cy="1" r="4.5" fill="#424242"/>'+
+    '<line x1="0" y1="1" x2="9" y2="12" stroke="#ffb300" stroke-width="5" stroke-linecap="round"/>'+
+    '<line x1="9" y1="12" x2="-1" y2="23" stroke="#ffb300" stroke-width="5" stroke-linecap="round"/>'+
+    '<circle cx="9" cy="12" r="3" fill="#424242"/>'+
+    '<path d="M-1 23 L-8 27 L-6 31 M-1 23 L4 29 L2 32" fill="none" stroke="#616161" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+var SLOT_ROT={bottom:0,top:180,front:-90,back:90};
+var SLOT_ANCHOR={
+  car:{front:[293,151],back:[94,142],bottom:[192,161],top:[188,94]},
+  moto:{front:[262,112],back:[106,122],bottom:[188,161],top:[194,101]}
+};
+function wheelSVG(cx,cy,r){
+  var s='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#1a1a1a"/>'+
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+(r-2)+'" fill="none" stroke="#333" stroke-width="1.5"/>'+
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.6)+'" fill="url(#gRim)" stroke="#78909c"/>';
+  for(var k=0;k<5;k++){var a=k*Math.PI*2/5-Math.PI/2;
+    s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+Math.cos(a)*r*0.55).toFixed(1)+'" y2="'+(cy+Math.sin(a)*r*0.55).toFixed(1)+'" stroke="#607d8b" stroke-width="2"/>';}
+  return s+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.16)+'" fill="#37474f"/>';
+}
+function carBodySVG(){
+  return wheelSVG(135,171,19)+wheelSVG(250,171,19)+
+    /* 车身（流线型，带轮拱） */
+    '<path d="M93 165 L90 142 Q90 132 100 128 L136 121 Q150 102 166 93 Q190 87 214 90 Q232 96 252 119 L284 129 Q296 133 297 148 L294 165 L274 165 A24 24 0 0 0 226 165 L159 165 A24 24 0 0 0 111 165 Z" fill="url(#gBody)" stroke="#7f0000" stroke-width="1.5"/>'+
+    /* 车窗 */
+    '<path d="M143 122 Q155 104 168 98 L188 96 L188 122 Z" fill="url(#gGlass)" stroke="#263238" stroke-width="1.2"/>'+
+    '<path d="M193 96 L212 96 Q228 102 243 121 L193 122 Z" fill="url(#gGlass)" stroke="#263238" stroke-width="1.2"/>'+
+    '<path d="M150 117 L162 104" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-linecap="round"/>'+
+    '<path d="M200 114 L208 102" stroke="rgba(255,255,255,.5)" stroke-width="2" stroke-linecap="round"/>'+
+    /* 腰线、车门、把手、侧裙 */
+    '<path d="M100 136 Q190 128 288 138" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>'+
+    '<path d="M190 123 L191 160 M245 124 Q248 145 244 160" fill="none" stroke="#8e0000" stroke-width="1.2"/>'+
+    '<rect x="174" y="133" width="10" height="3" rx="1.5" fill="#eceff1"/><rect x="228" y="133" width="10" height="3" rx="1.5" fill="#eceff1"/>'+
+    '<path d="M160 163 L225 163" stroke="#263238" stroke-width="3" stroke-linecap="round"/>'+
+    '<path d="M248 128 L252 124 L258 128 Z" fill="#263238"/>'+ /* 后视镜 */
+    /* 尾翼（鸭尾） */
+    '<path d="M96 126 L100 117 L124 119 L120 124 Z" fill="#263238" stroke="#111"/>'+
+    /* 车灯 */
+    '<path d="M283 133 Q294 135 295 143 L285 141 Z" fill="#fff59d" stroke="#f9a825"/>'+
+    '<rect x="89" y="133" width="6" height="10" rx="2" fill="#ff1744" stroke="#b71c1c"/>'+
+    '<rect x="280" y="153" width="16" height="4" rx="2" fill="#263238"/>'+ /* 前格栅 */
+    '<rect x="90" y="152" width="12" height="4" rx="2" fill="#263238"/>';
+}
+function motoBodySVG(){
+  return '<path d="M175 160 L132 160 Q112 160 102 150" fill="none" stroke="#b0bec5" stroke-width="5" stroke-linecap="round"/>'+
+    '<rect x="96" y="143" width="20" height="9" rx="4" transform="rotate(35 106 147)" fill="#90a4ae" stroke="#546e7a"/>'+
+    '<line x1="122" y1="168" x2="176" y2="152" stroke="#455a64" stroke-width="6" stroke-linecap="round"/>'+
+    wheelSVG(122,168,22)+wheelSVG(258,168,22)+
+    '<circle cx="258" cy="168" r="8" fill="none" stroke="#b0bec5" stroke-width="2.5"/>'+ /* 刹车盘 */
+    '<path d="M100 146 A26 26 0 0 1 132 140" fill="none" stroke="#c62828" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M238 150 A25 25 0 0 1 280 152" fill="none" stroke="#c62828" stroke-width="5" stroke-linecap="round"/>'+
+    /* 车架与前叉 */
+    '<path d="M150 128 L205 120 L232 104 M232 104 L205 160" fill="none" stroke="#37474f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<line x1="232" y1="100" x2="258" y2="168" stroke="#cfd8dc" stroke-width="6" stroke-linecap="round"/>'+
+    /* 发动机 */
+    '<rect x="164" y="133" width="46" height="28" rx="6" fill="#546e7a" stroke="#263238"/>'+
+    '<path d="M170 140 H204 M170 145 H204 M170 150 H204" stroke="#90a4ae" stroke-width="1.6"/>'+
+    '<circle cx="190" cy="156" r="7" fill="#78909c" stroke="#37474f"/>'+
+    /* 尾段、座椅、油箱 */
+    '<path d="M104 116 L150 110 L166 124 L118 130 Z" fill="url(#gBody)" stroke="#7f0000" stroke-width="1.2"/>'+
+    '<rect x="100" y="113" width="7" height="7" rx="2" fill="#ff1744" stroke="#b71c1c"/>'+
+    '<path d="M126 112 Q150 103 174 109 L172 117 L130 118 Z" fill="#263238"/>'+
+    '<path d="M168 112 Q190 92 226 103 L222 122 Q195 129 170 124 Z" fill="url(#gBody)" stroke="#7f0000" stroke-width="1.5"/>'+
+    '<path d="M178 110 Q195 99 216 104" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2.5" stroke-linecap="round"/>'+
+    /* 前整流罩、风挡、车灯、车把 */
+    '<path d="M228 96 L252 92 Q264 110 249 129 L236 124 Z" fill="url(#gBody)" stroke="#7f0000" stroke-width="1.2"/>'+
+    '<path d="M234 95 L246 76 L254 91 Z" fill="url(#gGlass)" stroke="#263238"/>'+
+    '<ellipse cx="254" cy="109" rx="4" ry="6" fill="#fff59d" stroke="#f9a825"/>'+
+    '<line x1="230" y1="92" x2="220" y2="86" stroke="#212121" stroke-width="4" stroke-linecap="round"/>'+
+    /* 小尾翼位置 */
+    '<path d="M108 114 L111 104 L128 106 L124 111 Z" fill="#263238"/>';
+}
+function garageSVG(kind,equip){
+  var s='<svg viewBox="0 0 380 290" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;display:block">'+
+    '<defs>'+
+      '<linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3d45"/><stop offset="1" stop-color="#3d4f58"/></linearGradient>'+
+      '<linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f57"/><stop offset="1" stop-color="#25282d"/></linearGradient>'+
+      '<linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7b6b"/><stop offset=".45" stop-color="#e53935"/><stop offset="1" stop-color="#a31515"/></linearGradient>'+
+      '<linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3e5fc"/><stop offset="1" stop-color="#4f83a8"/></linearGradient>'+
+      '<linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#78909c"/><stop offset=".5" stop-color="#eceff1"/><stop offset="1" stop-color="#78909c"/></linearGradient>'+
+      '<radialGradient id="gRim"><stop offset="0" stop-color="#eceff1"/><stop offset="1" stop-color="#90a4ae"/></radialGradient>'+
+      '<linearGradient id="gBeam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff59d" stop-opacity=".55"/><stop offset="1" stop-color="#fff59d" stop-opacity="0"/></linearGradient>'+
+      '<radialGradient id="gLamp" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff8e1" stop-opacity=".22"/><stop offset="1" stop-color="#fff8e1" stop-opacity="0"/></radialGradient>'+
+      '<filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="1.6" flood-color="#ffe14a" flood-opacity=".9"/></filter>'+
+    '</defs>';
+  /* 墙面（卷帘门纹）+ 顶灯光 */
+  s+='<rect width="380" height="237" fill="url(#gWall)"/>';
+  for(var y=18;y<237;y+=16) s+='<line x1="0" y1="'+y+'" x2="380" y2="'+y+'" stroke="rgba(0,0,0,.18)" stroke-width="1"/>';
+  s+='<path d="M175 0 L205 0 L320 237 L60 237 Z" fill="url(#gLamp)"/>';
+  /* 左墙：洞洞板工具架 */
+  s+='<rect x="12" y="62" width="64" height="74" rx="4" fill="#8d6e63" stroke="#5d4037" stroke-width="2"/>';
+  for(var py=70;py<134;py+=8)for(var px=20;px<74;px+=8) s+='<circle cx="'+px+'" cy="'+py+'" r="1" fill="#5d4037"/>';
+  s+='<path d="M24 72 L24 112 M19 70 Q24 64 29 70 L27 74 L21 74 Z" stroke="#cfd8dc" stroke-width="4" fill="#cfd8dc" stroke-linecap="round"/>'+ /* 扳手 */
+     '<rect x="38" y="72" width="14" height="7" rx="1" fill="#90a4ae"/><rect x="43" y="79" width="4" height="34" rx="2" fill="#a1887f" stroke="#4e342e"/>'+ /* 锤子 */
+     '<rect x="60" y="72" width="6" height="16" rx="2" fill="#e53935"/><rect x="62" y="88" width="2" height="20" fill="#cfd8dc"/>'+ /* 螺丝刀 */
+     '<path d="M20 122 h48" stroke="#5d4037" stroke-width="3"/><rect x="22" y="114" width="9" height="8" fill="#ffb300"/><rect x="35" y="112" width="9" height="10" fill="#43a047"/><rect x="48" y="115" width="16" height="7" rx="2" fill="#1e88e5"/>';
+  /* 右墙：置物架 + 油桶 */
+  s+='<rect x="306" y="104" width="66" height="5" fill="#6d4c41"/><path d="M312 109 L312 120 L322 109 M366 109 L366 120 L356 109" stroke="#4e342e" stroke-width="2" fill="none"/>'+
+     '<rect x="312" y="84" width="14" height="20" rx="2" fill="#c62828" stroke="#7f0000"/><rect x="316" y="80" width="6" height="4" fill="#424242"/>'+
+     '<rect x="332" y="88" width="9" height="16" rx="3" fill="#fdd835"/><rect x="334" y="84" width="5" height="4" fill="#757575"/>'+
+     '<rect x="346" y="90" width="20" height="14" rx="2" fill="#546e7a"/><rect x="352" y="86" width="8" height="4" rx="1" fill="#37474f"/>';
+  /* 地面 */
+  s+='<rect y="237" width="380" height="53" fill="url(#gFloor)"/>'+
+     '<line x1="0" y1="237" x2="380" y2="237" stroke="#90a4ae" stroke-width="2"/>';
+  for(var fx=-200;fx<=580;fx+=60) s+='<line x1="'+(190+(fx-190)*0.55)+'" y1="237" x2="'+fx+'" y2="290" stroke="rgba(255,255,255,.06)"/>';
+  s+='<path d="M72 242 L60 288 M312 242 L324 288" stroke="#fdd835" stroke-width="3" opacity=".75"/>';
+  /* 地上：左边工具箱，右边轮胎堆 */
+  s+='<rect x="8" y="208" width="46" height="30" rx="3" fill="#d32f2f" stroke="#7f0000"/><line x1="8" y1="220" x2="54" y2="220" stroke="#7f0000"/><rect x="25" y="212" width="12" height="3" rx="1" fill="#eceff1"/><rect x="25" y="226" width="12" height="3" rx="1" fill="#eceff1"/>'+
+     '<path d="M22 208 Q31 199 40 208" fill="none" stroke="#424242" stroke-width="3"/>';
+  for(var ti=0;ti<3;ti++) s+='<rect x="334" y="'+(226-ti*12)+'" width="40" height="11" rx="5" fill="#212121" stroke="#424242"/><rect x="346" y="'+(229-ti*12)+'" width="16" height="5" rx="2" fill="#616161"/>';
+  /* 车（整体下移，让轮子落在地面线上） */
+  s+='<g transform="translate(0,46)">';
+  s+='<ellipse cx="190" cy="191" rx="108" ry="6" fill="rgba(0,0,0,.45)"/>';
+  /* 车灯光束先画，免得盖住前面的零件 */
+  s+=kind==='moto'?'<path d="M257 106 L300 96 L300 124 L257 112 Z" fill="url(#gBeam)"/>':'<path d="M296 139 L340 128 L340 156 L296 145 Z" fill="url(#gBeam)"/>';
+  var anc=SLOT_ANCHOR[kind];
+  function partAt(slot,inner){var a=anc[slot];
+    return '<g transform="translate('+a[0]+','+a[1]+') rotate('+SLOT_ROT[slot]+')">'+inner+'</g>';}
+  /* 零件先画（挂载端藏在车身下），空的面画虚线挂点 */
+  var marks='';
+  SLOTS.forEach(function(sl){
+    var id=equip&&equip[sl[0]];
+    if(id&&PART_SVG[id]) s+=partAt(sl[0],'<g filter="url(#fGlow)">'+PART_SVG[id]+'</g>');
+    else marks+=partAt(sl[0],'<g transform="translate(0,13)" opacity=".75"><circle r="8" fill="rgba(255,225,74,.12)" stroke="#ffe14a" stroke-width="1.4" stroke-dasharray="3 2">'+
+      '<animate attributeName="opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/></circle>'+
+      '<path d="M-4 0 H4 M0 -4 V4" stroke="#ffe14a" stroke-width="1.6" stroke-linecap="round"/></g>');
+  });
+  s+=(kind==='moto'?motoBodySVG():carBodySVG())+marks+'</g></svg>';
+  return s;
+}
 function showGarage(){
   playing=false;startT=performance.now();
   var html='<h1>🏙️ 城市飙车</h1><p>从车库取车，沿着城市街道飙到终点！<b>准备时间也算在总时间里</b>，快点选！<br>'+
@@ -139,13 +300,13 @@ function showGarage(){
   html+='<div class="row"><button class="selbtn'+(save.vehicle==='car'?' on':'')+'" id="vCar">🚗 汽车（快）</button>'+
         '<button class="selbtn'+(save.vehicle==='moto'?' on':'')+'" id="vMoto">🏍️ 摩托车（灵活）</button></div>';
   html+='<p>🔧 组装你的车：点零件，再点车的面装上去</p>';
-  html+='<div style="position:relative;width:300px;height:190px;margin:4px auto;background:#263238;border-radius:18px">';
-  html+='<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:84px">'+(save.vehicle==='moto'?'🏍️':'🚗')+'</div>';
-  var facePos={front:'right:8px;top:50%;transform:translateY(-50%)',back:'left:8px;top:50%;transform:translateY(-50%)',
+  html+='<div style="position:relative;width:380px;max-width:100%;aspect-ratio:380/290;margin:4px auto;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.5)">';
+  html+=garageSVG(save.vehicle==='moto'?'moto':'car',save.equip);
+  var facePos={front:'right:8px;top:8px',back:'left:8px;top:8px',
                bottom:'left:50%;bottom:8px;transform:translateX(-50%)',top:'left:50%;top:8px;transform:translateX(-50%)'};
   SLOTS.forEach(function(sl){
     var cur=save.equip[sl[0]];
-    html+='<button class="partbtn" data-slot="'+sl[0]+'" style="position:absolute;'+facePos[sl[0]]+'">'+sl[1]+'面<br>'+(cur?PARTS[cur].name:'（空）')+'</button>';
+    html+='<button class="partbtn slotbtn'+(cur?' on':'')+'" data-slot="'+sl[0]+'" style="position:absolute;'+facePos[sl[0]]+'">'+({front:'前面 ▶',back:'◀ 后面',bottom:'▼ 下面',top:'▲ 上面'})[sl[0]]+'<br>'+(cur?PARTS[cur].name:'（空）')+'</button>';
   });
   html+='</div><div class="row" id="partRow">';
   save.owned.forEach(function(id){
@@ -154,22 +315,27 @@ function showGarage(){
   });
   html+='</div><button class="bigbtn" id="goBtn">🏁 出发！</button>';
   overlay.innerHTML=html;overlay.style.display='flex';
-  var selPart=null;
+  var selPart=null,selSlot=null;
   document.getElementById('vCar').onclick=function(){save.vehicle='car';persist();showGarageKeep();};
   document.getElementById('vMoto').onclick=function(){save.vehicle='moto';persist();showGarageKeep();};
   overlay.querySelectorAll('[data-part]').forEach(function(b){
-    b.onclick=function(){selPart=b.dataset.part;tip('选好了，点下面装到哪');};
+    b.onclick=function(){
+      if(selSlot){
+        for(var k in save.equip)if(save.equip[k]===b.dataset.part)delete save.equip[k];
+        save.equip[selSlot]=b.dataset.part;selSlot=null;persist();showGarageKeep();
+      }else{selPart=b.dataset.part;tip('选好了，点车上的孔装上去');}
+    };
   });
   overlay.querySelectorAll('[data-slot]').forEach(function(b){
     b.onclick=function(){
       if(selPart){
         for(var k in save.equip)if(save.equip[k]===selPart)delete save.equip[k];
         save.equip[b.dataset.slot]=selPart;selPart=null;persist();showGarageKeep();
-      }else if(save.equip[b.dataset.slot]){delete save.equip[b.dataset.slot];persist();showGarageKeep();}
+      }else{selSlot=b.dataset.slot;tip('选好孔了，再点要装的零件');}
     };
   });
   document.getElementById('goBtn').onclick=function(){
-    overlay.style.display='none';newRace();playing=true;
+    overlay.style.display='none';newRace();playing=true;buildPartBtns();
     tip('🏁 出发！跟着金色箭头走');
     fetch('/api/plays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'city-race'})}).catch(function(){});
   };
@@ -358,22 +524,22 @@ function win(rank,sec){
 }
 
 /* ---------- 用零件 / 上下车 ---------- */
-function usePart(){
+function usePart(onlyId){
   if(!playing||player.mode!=='drive')return;
   var p=player;
-  if(hasPart('booster')&&!p.broken.booster){
+  if((!onlyId||onlyId==='booster')&&hasPart('booster')&&!p.broken.booster){
     var slot=slotOf('booster');
     if(slot==='bottom'){p.fly=2.2;tip('🚀 飞起来了！只能飞一小段');}
     else if(slot==='front'){p.v*=0.2;tip('🛑 推进器刹车！');}
     else{p.boost=1.6;tip('🚀 推进器加速！');}
-  }else if(hasPart('spring')&&!p.broken.spring){
+  }else if((!onlyId||onlyId==='spring')&&hasPart('spring')&&!p.broken.spring){
     var s2=slotOf('spring');
     if(s2==='bottom'){p.fly=1.4;p.v+=180;tip('🌀 弹簧弹飞！');}
     else{p.v+=320;tip('🌀 弹簧往前蹦！');}
-  }else if(hasPart('cannon')&&!p.broken.cannon){
+  }else if((!onlyId||onlyId==='cannon')&&hasPart('cannon')&&!p.broken.cannon){
     shells.push({x:p.x+Math.cos(p.a)*40,y:p.y+Math.sin(p.a)*40,a:p.a,age:0});
     tip('💣 开炮！');
-  }else if(hasPart('arm')&&!p.broken.arm){
+  }else if((!onlyId||onlyId==='arm')&&hasPart('arm')&&!p.broken.arm){
     var best=null,bd=1e9;
     opponents.forEach(function(o){var d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd){bd=d;best=o;}});
     if(best&&bd<170){best.x+=Math.cos(p.a+1.57)*130;best.y+=Math.sin(p.a+1.57)*130;best.v*=0.3;
@@ -394,7 +560,18 @@ function toggleRide(){
     }else tip('旁边没有你的车，也没有共享单车');
   }
 }
-document.getElementById('useBtn').addEventListener('pointerdown',function(e){e.preventDefault();usePart();});
+function buildPartBtns(){
+  var box=document.getElementById('partBtns');box.innerHTML='';
+  var usable={booster:'🚀 推进器',spring:'🌀 弹簧',cannon:'💣 大炮',arm:'🦾 机械臂'};
+  Object.keys(usable).forEach(function(id){
+    if(!hasPart(id))return;
+    var b=document.createElement('button');
+    b.textContent=usable[id];
+    b.style.cssText='width:76px;height:76px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:radial-gradient(circle at 35% 30%,#7cc7ff,#1565c0);color:#fff;font-size:14px;font-weight:800';
+    b.addEventListener('pointerdown',function(e){e.preventDefault();usePart(id);});
+    box.appendChild(b);
+  });
+}
 document.getElementById('actBtn').addEventListener('pointerdown',function(e){e.preventDefault();toggleRide();});
 addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;
   if(e.key===' ')usePart(); if(e.key.toLowerCase()==='e')toggleRide();});
@@ -1080,9 +1257,10 @@ function drawCar(r){
 function draw(t){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   if(!player){player=makeRacer(START.x,START.y,'#e53935',true,'你');}
-  var vx0=player.x-W/2-30,vy0=player.y-H/2-30,vx1=player.x+W/2+30,vy1=player.y+H/2+30;
+  var vx0=player.x-W/2-30,vy0=player.y-H*0.75-30,vx1=player.x+W/2+30,vy1=player.y+H*0.75+30;
   fillWorldPat(PAT.grass,vx0,vy0,vx1,vy1);
   ctx.save();
+  ctx.translate(W/2,H/2);ctx.scale(1,0.8);ctx.translate(-W/2,-H/2);
   if(shake>0)ctx.translate(rand(-6,6),rand(-6,6));
   /* 地面、马路标线、斑马线 */
   drawGround(vx0,vy0,vx1,vy1);
@@ -1140,6 +1318,23 @@ function draw(t){
     ctx.fillText(f.t,sx(f.x),sy(f.y));ctx.globalAlpha=1;
   });
   ctx.restore();
+  /* 右下角俯视小地图 */
+  if(playing){
+    var mw=168,mh=104,mx0=W-mw-14,my0=H-mh-118;
+    ctx.fillStyle='rgba(10,14,24,0.78)';
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(mx0,my0,mw,mh,12);else ctx.rect(mx0,my0,mw,mh);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=2;ctx.stroke();
+    function mmx(x){return mx0+8+x/WORLD_W*(mw-16);}
+    function mmy(y){return my0+8+y/WORLD_H*(mh-16);}
+    ctx.fillStyle='rgba(255,255,255,0.16)';
+    buildings.forEach(function(b){ctx.fillRect(mmx(b.x),mmy(b.y),Math.max(2,b.w/WORLD_W*(mw-16)),Math.max(2,b.h/WORLD_H*(mh-16)));});
+    ctx.font='13px sans-serif';ctx.textAlign='center';
+    ctx.fillText('🏁',mmx(FINISH.x),mmy(FINISH.y)+5);
+    opponents.forEach(function(o){ctx.fillStyle=o.col;ctx.beginPath();ctx.arc(mmx(o.x),mmy(o.y),3.4,0,6.29);ctx.fill();});
+    if(police){ctx.fillStyle='#42a5f5';ctx.beginPath();ctx.arc(mmx(police.x),mmy(police.y),4.4,0,6.29);ctx.fill();}
+    ctx.fillStyle='#ff3b30';ctx.strokeStyle='#fff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(mmx(player.x),mmy(player.y),5.2,0,6.29);ctx.fill();ctx.stroke();
+  }
   /* 终点箭头 */
   if(playing){
     var dx=FINISH.x-player.x,dy=FINISH.y-player.y,d=Math.hypot(dx,dy);
