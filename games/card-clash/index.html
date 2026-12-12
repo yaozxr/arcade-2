@@ -41,6 +41,16 @@
   <canvas id="cv"></canvas>
   <div id="over"><h1 id="overTitle"></h1><div id="overText"></div><button onclick="location.reload()">再来一局</button></div>
 </div>
+<div id="ask" style="position:absolute;inset:0;background:rgba(3,20,12,.55);display:none;align-items:center;justify-content:center;z-index:8">
+  <div style="background:#0e3d24;border:2px solid #4dd88a;border-radius:16px;padding:18px 20px;text-align:center;max-width:86%">
+    <div id="askText" style="font-size:16px;margin-bottom:12px;line-height:1.5"></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button id="askYes" style="background:#1d6e43;color:#fff;border:1px solid #4dd88a;border-radius:12px;padding:8px 18px;font-size:15px;cursor:pointer">放牌</button>
+      <button id="askPick" style="background:#14532d;color:#d9ffe8;border:1px solid #4dd88a;border-radius:12px;padding:8px 18px;font-size:15px;cursor:pointer">自己选牌</button>
+      <button id="askNo" style="background:#333;color:#fff;border:1px solid #888;border-radius:12px;padding:8px 18px;font-size:15px;cursor:pointer">不放</button>
+    </div>
+  </div>
+</div>
 <div id="panel">
   <div id="info"></div>
   <div id="hand"></div>
@@ -303,11 +313,38 @@ cv.addEventListener('pointerdown',e=>{
   const x=Math.floor((e.clientX-r.left-OX)/CELL),y=Math.floor((e.clientY-r.top-OY)/CELL);
   const me=S.players[0];
   if(Math.abs(x-me.x)+Math.abs(y-me.y)===1&&x>=0&&y>=0&&x<S.cols&&y<S.rows&&!playerAt(x,y)){
-    S.target={x,y};renderPanel();
+    S.target={x,y};S.sel.clear();renderPanel();showAsk(x,y);
+  }else if(x>=0&&y>=0&&x<S.cols&&y<S.rows){
+    log('太远了，只能点你旁边一格');
   }
 });
 document.getElementById('newBtn').onclick=()=>{document.getElementById('over').style.display='none';newGame();};
 
+function showAsk(x,y){
+  const me=S.players[0],c=cellAt(x,y);
+  const gate=c.gate?{...c.gate}:{type:'single',rank:2};
+  if(c.terrain==='mountain'&&c.gate)gate.rank+=1;
+  const play=c.gate?findPlay(me,gate):[];
+  const ask=document.getElementById('ask');
+  const txt=document.getElementById('askText');
+  if(!c.gate){
+    txt.innerHTML='这个格子没有关卡牌，直接走过去？';
+  }else if(play){
+    const cards=play.map(i=>RANKS[me.hand[i].rank]).join(' ');
+    txt.innerHTML='格子关卡：<b>'+c.gate.label+'</b>'+(c.terrain==='mountain'?'（⛰️山上要再大一点）':'')+'<br>往这里放牌吗？建议出：<b>'+cards+'</b>';
+  }else{
+    txt.innerHTML='格子关卡：<b>'+c.gate.label+'</b><br>你手里的牌压不住它，只能自己选牌试试，或者不放。';
+  }
+  ask.style.display='flex';
+  document.getElementById('askYes').disabled=!play;
+  document.getElementById('askYes').style.opacity=play?1:0.4;
+  document.getElementById('askYes').onclick=()=>{
+    ask.style.display='none';
+    if(play){S.sel=new Set(play);playMove();}
+  };
+  document.getElementById('askPick').onclick=()=>{ask.style.display='none';log('自己选牌，选好点「出牌前进」');renderPanel();};
+  document.getElementById('askNo').onclick=()=>{ask.style.display='none';S.target=null;S.sel.clear();renderPanel();};
+}
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.fillStyle='#0b2a1a';ctx.fillRect(0,0,W,H);
