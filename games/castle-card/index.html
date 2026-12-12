@@ -104,6 +104,7 @@
   <div id="turnInfo">城堡卡牌攻防战</div>
   <button class="tbtn" id="nightBtn">🌙 黑夜</button>
   <button class="tbtn" id="gridBtn">▦ 格子</button>
+  <button class="tbtn" id="overviewBtn">🔭 全局一览</button>
   <button class="tbtn" id="soundBtn">🔊</button>
   <button class="tbtn" id="restartBtn">↻ 重开</button>
 </div>
@@ -357,9 +358,12 @@ function setNight(on){
   }
   if (state) buildBoard(), refreshPieces();
 }
+var overviewMode = false;
 function updateCamera(){
   var aspect = innerWidth/innerHeight;
   camDist = aspect < 0.8 ? 28 : (aspect < 1.2 ? 24 : 21);
+  if (overviewMode){ camDist *= 1.75; }
+  camPitch = overviewMode ? 1.15 : 0.8;
   camera.position.set(camTarget.x, Math.sin(camPitch)*camDist, camTarget.z + Math.cos(camPitch)*camDist);
   camera.lookAt(camTarget.x, 0, camTarget.z + 1.1);
 }
@@ -3363,6 +3367,11 @@ bindInput();
     box.appendChild(b);
   });
 })();
+document.getElementById('overviewBtn').onclick = function(){
+  overviewMode = !overviewMode;
+  this.textContent = overviewMode ? '🔭 正常视角' : '🔭 全局一览';
+  updateCamera(); beep(600,0.1);
+};
 document.getElementById('nightBtn').onclick = function(){ setNight(!nightMode); beep(600,0.1); };
 document.getElementById('gridBtn').onclick = function(){
   gridOn = !gridOn;
