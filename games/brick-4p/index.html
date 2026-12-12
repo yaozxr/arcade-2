@@ -46,7 +46,7 @@ const COLORS=['#3c8cff','#ff5050','#50dc78','#ffc83c'];
 const NAMES=['你','电脑1','电脑2','电脑3'];
 let G=null;
 function newGame(){
-  G={running:false,over:false,time:0,mode:(window.__mode||'small'),round:1,bricks:[],balls:[],
+  G={running:false,over:false,time:0,turretT:0,mode:(window.__mode||'small'),round:1,bricks:[],balls:[],
      players:[0,1,2,3].map(i=>({side:i,pos:0.5,score:0,lives:3,alive:true}))};
   // 中间大片砖块
   makeBricks();
@@ -104,6 +104,21 @@ function aiMove(p,dt){
 function step(dt){
   if(!G.running||G.over)return;
   G.time+=dt;
+  // 四边炮塔每5秒发射一个球
+  G.turretT+=dt;
+  if(G.turretT>=5){
+    G.turretT=0;
+    G.players.forEach(p=>{
+      if(!p.alive||G.balls.length>=10)return;
+      const sp=0.26,a=(Math.random()-0.5)*0.7;
+      let x,y,vx,vy;
+      if(p.side===0){x=p.pos;y=0.93;vx=Math.sin(a)*sp;vy=-Math.cos(a)*sp;}
+      else if(p.side===1){x=p.pos;y=0.07;vx=Math.sin(a)*sp;vy=Math.cos(a)*sp;}
+      else if(p.side===2){x=0.07;y=p.pos;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp;}
+      else{x=0.93;y=p.pos;vx=-Math.cos(a)*sp;vy=Math.sin(a)*sp;}
+      G.balls.push({x,y,vx,vy,owner:p.side,r:0.011});
+    });
+  }
   G.players.forEach(p=>{if(p.alive&&p.side!==0)aiMove(p,dt);});
   const speedUp=1+G.time*0.004;
   [...G.balls].forEach(ball=>{
@@ -234,6 +249,19 @@ function draw(t){
     ctx.shadowColor=COLORS[p.side];ctx.shadowBlur=12;
     ctx.beginPath();ctx.roundRect(X(r.x),Y(r.y),r.w*SZ,r.h*SZ,6);ctx.fill();
     ctx.shadowBlur=0;
+  });
+  // 炮塔
+  G.players.forEach(p=>{
+    if(!p.alive)return;
+    let tx,ty;
+    if(p.side===0){tx=p.pos;ty=0.955;}else if(p.side===1){tx=p.pos;ty=0.045;}
+    else if(p.side===2){tx=0.045;ty=p.pos;}else{tx=0.955;ty=p.pos;}
+    ctx.beginPath();ctx.arc(X(tx),Y(ty),SZ*0.02,0,6.29);
+    ctx.fillStyle='#222';ctx.fill();
+    ctx.strokeStyle=COLORS[p.side];ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle=COLORS[p.side];ctx.font='bold '+Math.max(10,SZ*0.02)+'px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('炮',X(tx),Y(ty));
   });
   // 球
   G.balls.forEach(ball=>{
