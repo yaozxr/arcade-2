@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>四人打砖块</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#0a0a1e;color:#fff;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;height:100dvh;display:flex;flex-direction:column}
+  #bar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(16,16,48,.92);font-size:14px;flex-wrap:wrap;z-index:5}
+  #bar a{color:#8fd8ff;text-decoration:none}
+  #bar .score{border-radius:12px;padding:2px 10px;font-weight:bold}
+  #bar button{background:#2a3a8f;color:#fff;border:1px solid #5f7cff;border-radius:14px;padding:4px 14px;font-size:14px;cursor:pointer}
+  #wrap{flex:1;position:relative;min-height:0}
+  #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  #over{position:absolute;inset:0;background:rgba(5,5,25,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9;text-align:center;padding:20px}
+  #over h1{font-size:34px}
+  #over button{background:#2a3a8f;color:#fff;border:1px solid #5f7cff;border-radius:16px;padding:10px 28px;font-size:17px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="bar">
+  <a href="/">← 回街机厅</a>
+  <span class="score" id="s0" style="background:rgba(60,140,255,.35)">🔵你 0砖 ❤️❤️❤️</span>
+  <span class="score" id="s1" style="background:rgba(255,80,80,.35)">🔴电脑1 0砖 ❤️❤️❤️</span>
+  <span class="score" id="s2" style="background:rgba(80,220,120,.35)">🟢电脑2 0砖 ❤️❤️❤️</span>
+  <span class="score" id="s3" style="background:rgba(255,200,60,.35)">🟡电脑3 0砖 ❤️❤️❤️</span>
+  <button id="startBtn">开始</button>
+  <button id="newBtn">重开</button>
+</div>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="over"><h1 id="overTitle"></h1><div id="overText"></div><button onclick="location.reload()">再来一局</button></div>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,SZ=600,OX=0,OY=0;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);const r=cv.parentElement.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;
+  SZ=Math.min(W,H)-8;OX=(W-SZ)/2;OY=(H-SZ)/2;}
+window.addEventListener('resize',resize);
+
+// 0=下(你) 1=上 2=左 3=右
+const COLORS=['#3c8cff','#ff5050','#50dc78','#ffc83c'];
+const NAMES=['你','电脑1','电脑2','电脑3'];
+let G=null;
+function newGame(){
+  G={running:false,over:false,time:0,bricks:[],balls:[],
+     players:[0,1,2,3].map(i=>({side:i,pos:0.5,score:0,lives:3,alive:true}))};
+  // 中间大片砖块
+  const cols=12,rows=12,bw=0.52/cols,bh=0.52/rows;
+  for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++){
+    const t=Math.random();
+    G.bricks.push({x:0.24+cx*bw,y:0.24+cy*bh,w:bw*0.92,h:bh*0.88,
+      type:t<0.08?'split':(t<0.14?'add':'normal'),
+      quad:(cx<cols/2?0:1)+(cy<rows/2?0:2)});
+  }
+  spawnBall(0);spawnBall(1);spawnBall(2);spawnBall(3);
+  updateScores();
+}
+function spawnBall(owner){
+  const a=Math.random()*Math.PI*2,sp=0.34;
+  G.balls.push({x:0.5,y:0.5,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner,r:0.011});
+}
+function updateScores(){
+  G.players.forEach((p,i)=>{
+    document.getElementById('s'+i).textContent=['🔵','🔴','🟢','🟡'][i]+NAMES[i]+' '+p.score+'砖 '+(p.alive?'❤️'.repeat(p.lives):'💀淘汰');
+  });
+}
+const PAD_LEN=0.20,PAD_T=0.018;
+function paddleRect(p){
+  const c=p.pos-PAD_LEN/2;
+  if(p.side===0)return{x:c,y:1-PAD_T-0.012,w:PAD_LEN,h:PAD_T};
+  if(p.side===1)return{x:c,y:0.012,w:PAD_LEN,h:PAD_T};
+  if(p.side===2)return{x:0.012,y:c,w:PAD_T,h:PAD_LEN};
+  return{x:1-PAD_T-0.012,y:c,w:PAD_T,h:PAD_LEN};
+}
+function aiMove(p,dt){
+  // 追最近的朝自己来的球
+  let best=null,bd=9;
+  G.balls.forEach(b=>{
+    let d, toward=false;
+    if(p.side===1){d=b.y;toward=b.vy<0;}
+    if(p.side===2){d=b.x;toward=b.vx<0;}
+    if(p.side===3){d=1-b.x;toward=b.vx>0;}
+    if(toward&&d<bd){bd=d;best=b;}
+  });
+  const target=best?(p.side===1?best.x:best.y):0.5;
+  const speed=0.55*dt;
+  p.pos+=Math.max(-speed,Math.min(speed,target-p.pos));
+  p.pos=Math.max(PAD_LEN/2,Math.min(1-PAD_LEN/2,p.pos));
+}
+function step(dt){
+  if(!G.running||G.over)return;
+  G.time+=dt;
+  G.players.forEach(p=>{if(p.alive&&p.side!==0)aiMove(p,dt);});
+  const speedUp=1+G.time*0.004;
+  [...G.balls].forEach(ball=>{
+    ball.x+=ball.vx*dt*speedUp;ball.y+=ball.vy*dt*speedUp;
+    // 挡板
+    G.players.forEach(p=>{
+      if(!p.alive)return;
+      const r=paddleRect(p);
+      if(ball.x>r.x-ball.r&&ball.x<r.x+r.w+ball.r&&ball.y>r.y-ball.r&&ball.y<r.y+r.h+ball.r){
+        ball.owner=p.side;
+        const sp=Math.hypot(ball.vx,ball.vy);
+        if(p.side===0||p.side===1){
+          const off=((ball.x-p.pos)/PAD_LEN)*1.1;
+          const dir=p.side===0?-1:1;
+          ball.vx=Math.sin(off)*sp;ball.vy=dir*Math.cos(off)*sp;
+          ball.y=p.side===0?r.y-ball.r-0.001:r.y+r.h+ball.r+0.001;
+        }else{
+          const off=((ball.y-p.pos)/PAD_LEN)*1.1;
+          const dir=p.side===2?1:-1;
+          ball.vy=Math.sin(off)*sp;ball.vx=dir*Math.cos(off)*sp;
+          ball.x=p.side===2?r.x+r.w+ball.r+0.001:r.x-ball.r-0.001;
+        }
+      }
+    });
+    // 砖块
+    for(let i=0;i<G.bricks.length;i++){
+      const b=G.bricks[i];
+      if(ball.x>b.x-ball.r&&ball.x<b.x+b.w+ball.r&&ball.y>b.y-ball.r&&ball.y<b.y+b.h+ball.r){
+        G.bricks.splice(i,1);
+        G.players[ball.owner].score++;
+        // 反弹方向：看从哪边撞
+        const dxl=Math.abs(ball.x-b.x),dxr=Math.abs(ball.x-(b.x+b.w));
+        const dyt=Math.abs(ball.y-b.y),dyb=Math.abs(ball.y-(b.y+b.h));
+        if(Math.min(dxl,dxr)<Math.min(dyt,dyb))ball.vx=-ball.vx;else ball.vy=-ball.vy;
+        if(b.type==='split'){
+          for(let k=0;k<2;k++){
+            const a=Math.atan2(ball.vy,ball.vx)+(k?0.7:-0.7);
+            const sp=Math.hypot(ball.vx,ball.vy);
+            G.balls.push({x:ball.x,y:ball.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner:ball.owner,r:ball.r});
+          }
+        }else if(b.type==='add'){
+          addBricks(ball.owner);
+        }
+        updateScores();
+        break;
+      }
+    }
+    // 出界：从哪边出去，哪边掉命
+    let outSide=-1;
+    if(ball.y>1.02)outSide=0;else if(ball.y<-0.02)outSide=1;
+    else if(ball.x<-0.02)outSide=2;else if(ball.x>1.02)outSide=3;
+    if(outSide>=0){
+      G.balls.splice(G.balls.indexOf(ball),1);
+      const p=G.players[outSide];
+      if(p.alive){
+        p.lives--;
+        if(p.lives<=0){p.alive=false;}
+        updateScores();
+      }
+      if(G.balls.length<2&&!G.over)spawnBall(ball.owner);
+    }
+  });
+  const alive=G.players.filter(p=>p.alive);
+  if(G.bricks.length===0||alive.length<=1)endGame();
+}
+function addBricks(owner){
+  // 在随机一边的外围加几个砖块
+  const side=Math.floor(Math.random()*4);
+  for(let i=0;i<5;i++){
+    const t=0.3+Math.random()*0.4;
+    let x,y;
+    if(side===0){x=t;y=0.86;}else if(side===1){x=t;y=0.10;}
+    else if(side===2){x=0.10;y=t;}else{x=0.86;y=t;}
+    G.bricks.push({x,y,w:0.04,h:0.035,type:'normal',quad:side});
+  }
+}
+function endGame(){
+  G.over=true;G.running=false;
+  const sorted=[...G.players].sort((a,b)=>b.score-a.score);
+  const win=sorted[0].side===0;
+  document.getElementById('overTitle').textContent=win?'🏆 你赢了！':'💀 '+NAMES[sorted[0].side]+'赢了';
+  document.getElementById('overText').innerHTML=G.players.map(p=>NAMES[p.side]+' 打掉 '+p.score+' 块砖').join('<br>');
+  document.getElementById('over').style.display='flex';
+}
+let lastT=0;
+function draw(t){
+  const dt=Math.min(0.033,(t-lastT)/1000||0.016);lastT=t;
+  step(dt);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#0a0a1e';ctx.fillRect(0,0,W,H);
+  const X=v=>OX+v*SZ,Y=v=>OY+v*SZ;
+  // 四瓣底色
+  const quadCols=['rgba(60,140,255,.07)','rgba(255,80,80,.07)','rgba(80,220,120,.07)','rgba(255,200,60,.07)'];
+  ctx.fillStyle=quadCols[2];ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(1),Y(0));ctx.lineTo(X(0.5),Y(0.5));ctx.closePath();ctx.fill();
+  ctx.fillStyle=quadCols[0];ctx.beginPath();ctx.moveTo(X(0),Y(1));ctx.lineTo(X(1),Y(1));ctx.lineTo(X(0.5),Y(0.5));ctx.closePath();ctx.fill();
+  ctx.fillStyle=quadCols[1];ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(0),Y(1));ctx.lineTo(X(0.5),Y(0.5));ctx.closePath();ctx.fill();
+  ctx.fillStyle=quadCols[3];ctx.beginPath();ctx.moveTo(X(1),Y(0));ctx.lineTo(X(1),Y(1));ctx.lineTo(X(0.5),Y(0.5));ctx.closePath();ctx.fill();
+  // 对角线
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;ctx.setLineDash([8,8]);
+  ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(1),Y(1));ctx.moveTo(X(1),Y(0));ctx.lineTo(X(0),Y(1));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.strokeRect(X(0),Y(0),SZ,SZ);
+  // 砖块
+  G.bricks.forEach(b=>{
+    ctx.fillStyle=b.type==='split'?'#ffd24d':b.type==='add'?'#c95cff':['#5aa2ff','#ff7a7a','#7ae89a','#ffd97a'][b.quad];
+    ctx.beginPath();ctx.roundRect(X(b.x),Y(b.y),b.w*SZ,b.h*SZ,3);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
+    if(b.type!=='normal'){
+      ctx.fillStyle='#222';ctx.font='bold '+Math.max(10,SZ*0.022)+'px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(b.type==='split'?'×3':'+砖',X(b.x+b.w/2),Y(b.y+b.h/2));
+    }
+  });
+  // 挡板
+  G.players.forEach(p=>{
+    if(!p.alive)return;
+    const r=paddleRect(p);
+    ctx.fillStyle=COLORS[p.side];
+    ctx.shadowColor=COLORS[p.side];ctx.shadowBlur=12;
+    ctx.beginPath();ctx.roundRect(X(r.x),Y(r.y),r.w*SZ,r.h*SZ,6);ctx.fill();
+    ctx.shadowBlur=0;
+  });
+  // 球
+  G.balls.forEach(ball=>{
+    ctx.beginPath();ctx.arc(X(ball.x),Y(ball.y),ball.r*SZ,0,6.29);
+    ctx.fillStyle=COLORS[ball.owner];ctx.shadowColor=COLORS[ball.owner];ctx.shadowBlur=14;ctx.fill();ctx.shadowBlur=0;
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+  });
+  if(!G.running&&!G.over){
+    ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='bold '+Math.max(16,SZ*0.035)+'px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('你守下面，拖动挡板接球',X(0.5),Y(0.90));
+    ctx.font=Math.max(13,SZ*0.026)+'px sans-serif';
+    ctx.fillText('金砖打到变3个球 · 紫砖给一边加砖 · 掉3次淘汰 · 砖打得多赢',X(0.5),Y(0.94));
+  }
+  requestAnimationFrame(draw);
+}
+// 拖动挡板
+function setPad(e){
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left-OX)/SZ;
+  const me=G.players[0];
+  me.pos=Math.max(PAD_LEN/2,Math.min(1-PAD_LEN/2,x));
+}
+cv.addEventListener('pointerdown',e=>{setPad(e);});
+cv.addEventListener('pointermove',e=>{if(e.buttons)setPad(e);});
+document.getElementById('startBtn').onclick=function(){G.running=true;this.textContent='进行中';};
+document.getElementById('newBtn').onclick=()=>{document.getElementById('over').style.display='none';document.getElementById('startBtn').textContent='开始';newGame();};
+resize();newGame();requestAnimationFrame(draw);
+fetch('/api/plays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'brick-4p'})}).catch(()=>{});
+</script>
+</body>
+</html>
