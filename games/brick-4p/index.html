@@ -49,18 +49,18 @@ function newGame(){
   G={running:false,over:false,time:0,mode:(window.__mode||'small'),round:1,bricks:[],balls:[],
      players:[0,1,2,3].map(i=>({side:i,pos:0.5,score:0,lives:3,alive:true}))};
   // 中间大片砖块
-  const cols=12,rows=12,bw=0.52/cols,bh=0.52/rows;
+  const cols=9,rows=9,bw=0.46/cols,bh=0.46/rows;
   for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++){
     const t=Math.random();
-    G.bricks.push({x:0.24+cx*bw,y:0.24+cy*bh,w:bw*0.92,h:bh*0.88,
+    G.bricks.push({x:0.27+cx*bw,y:0.27+cy*bh,w:bw*0.92,h:bh*0.88,
       type:t<0.08?'split':(t<0.14?'add':'normal'),
       quad:(cx<cols/2?0:1)+(cy<rows/2?0:2)});
   }
-  spawnBall(0);spawnBall(1);spawnBall(2);spawnBall(3);
+  spawnBall(0);
   updateScores();
 }
 function spawnBall(owner){
-  const a=Math.random()*Math.PI*2,sp=0.34;
+  const a=-Math.PI/2+(Math.random()-0.5)*0.8,sp=0.26;
   G.balls.push({x:0.5,y:0.5,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,owner,r:0.011});
 }
 function updateScores(){
@@ -161,15 +161,15 @@ function step(dt){
   else if(G.bricks.length===0){
     if(G.mode==='big'){
       G.round++;
-      const cols=12,rows=12,bw=0.52/cols,bh=0.52/rows;
+      const cols=9,rows=9,bw=0.46/cols,bh=0.46/rows;
       for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++){
         const t=Math.random();
-        G.bricks.push({x:0.24+cx*bw,y:0.24+cy*bh,w:bw*0.92,h:bh*0.88,
+        G.bricks.push({x:0.27+cx*bw,y:0.27+cy*bh,w:bw*0.92,h:bh*0.88,
           type:t<0.08?'split':(t<0.14?'add':'normal'),
           quad:(cx<cols/2?0:1)+(cy<rows/2?0:2)});
       }
       G.balls=[];
-      G.players.forEach(p=>{if(p.alive)spawnBall(p.side);});
+      spawnBall(G.players.find(p=>p.alive).side);
       document.getElementById('startBtn').textContent='第'+G.round+'局进行中';
     }else endGame();
   }
