@@ -49,15 +49,20 @@ function newGame(){
   G={running:false,over:false,time:0,mode:(window.__mode||'small'),round:1,bricks:[],balls:[],
      players:[0,1,2,3].map(i=>({side:i,pos:0.5,score:0,lives:3,alive:true}))};
   // 中间大片砖块
-  const cols=9,rows=9,bw=0.46/cols,bh=0.46/rows;
-  for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++){
-    const t=Math.random();
-    G.bricks.push({x:0.27+cx*bw,y:0.27+cy*bh,w:bw*0.92,h:bh*0.88,
-      type:t<0.08?'split':(t<0.14?'add':'normal'),
-      quad:(cx<cols/2?0:1)+(cy<rows/2?0:2)});
-  }
+  makeBricks();
   spawnBall(0);
   updateScores();
+}
+function makeBricks(){
+  const n=13,cell=0.56/n;
+  for(let cx=0;cx<n;cx++)for(let cy=0;cy<n;cy++){
+    const dx=cx-(n-1)/2,dy=cy-(n-1)/2;
+    if(Math.abs(dx)+Math.abs(dy)>6)continue;
+    const t=Math.random();
+    const quad=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);
+    G.bricks.push({x:0.22+cx*cell,y:0.22+cy*cell,w:cell*0.92,h:cell*0.88,
+      type:t<0.07?'split':(t<0.12?'add':'normal'),quad});
+  }
 }
 function spawnBall(owner){
   const a=-Math.PI/2+(Math.random()-0.5)*0.8,sp=0.26;
@@ -161,13 +166,7 @@ function step(dt){
   else if(G.bricks.length===0){
     if(G.mode==='big'){
       G.round++;
-      const cols=9,rows=9,bw=0.46/cols,bh=0.46/rows;
-      for(let cx=0;cx<cols;cx++)for(let cy=0;cy<rows;cy++){
-        const t=Math.random();
-        G.bricks.push({x:0.27+cx*bw,y:0.27+cy*bh,w:bw*0.92,h:bh*0.88,
-          type:t<0.08?'split':(t<0.14?'add':'normal'),
-          quad:(cx<cols/2?0:1)+(cy<rows/2?0:2)});
-      }
+      makeBricks();
       G.balls=[];
       spawnBall(G.players.find(p=>p.alive).side);
       document.getElementById('startBtn').textContent='第'+G.round+'局进行中';
