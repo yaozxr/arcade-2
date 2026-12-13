@@ -103,7 +103,7 @@ function hurt(p,n,why){
 function useAbility(p){
   if(p.cool>0||p.dead>0||p.stun>0)return;
   if(p.type!=='doctor'){if(p.hp<=1){if(p.i===0)say('血太少，不能用能力');return;}p.hp-=1;}
-  p.cool=6;
+  p.cool=6;p.fx=0.8;
   const near=G.players.filter(q=>q!==p&&q.dead<=0&&Math.hypot(q.x-p.x,q.y-p.y)<260);
   if(p.type==='fire')near.forEach(q=>q.burn=5);
   else if(p.type==='ice')near.forEach(q=>q.stun=Math.max(q.stun,2));
@@ -136,7 +136,7 @@ function update(dt){
   G.players.forEach(p=>{
     if(p.dead>0)return;
     p.cool=Math.max(0,p.cool-dt);p.stun=Math.max(0,p.stun-dt);p.hide=Math.max(0,p.hide-dt);
-    p.jump=Math.max(0,p.jump-dt);p.control=Math.max(0,p.control-dt);
+    p.jump=Math.max(0,p.jump-dt);p.control=Math.max(0,p.control-dt);p.fx=Math.max(0,(p.fx||0)-dt);
     if(p.burn>0){p.burn-=dt;p.burnTick=(p.burnTick||0)+dt;
       if(p.burnTick>2){p.burnTick=0;hurt(p,1,'被烧着');}}
     let mx=0,my=0;
@@ -167,7 +167,7 @@ function update(dt){
         if(p.capZone!==zi){p.capZone=zi;p.capT=0;}
         p.capT+=dt;
         const need=z.owner===-1?5:7;
-        if(p.i===0)say('🚩 占地盘中 '+Math.floor(p.capT)+' / '+need+' 秒，别离开！');
+        if(p.i===0&&p.fx<=0)say('🚩 占地盘中 '+Math.floor(p.capT)+' / '+need+' 秒，别离开！');
         if(p.capT>=need){z.owner=p.i;p.capT=0;if(p.i===0)say('🎉 这块地盘归你了！');}
       }else p.capT=0;
     }
@@ -246,6 +246,8 @@ function draw(){
     const x=p.x-camX,y=p.y-camY;
     if(x<-90||y<-90||x>W+90||y>H+90)return;
     if(p.hide>0&&p.i!==0)return;
+    if(p.fx>0){ctx.strokeStyle=p.color;ctx.lineWidth=6;ctx.beginPath();
+      ctx.arc(x,y,260*(1-p.fx/0.8)+40,0,6.29);ctx.stroke();}
     ctx.save();ctx.translate(x,y);
     if(p.jump>0)ctx.scale(1.35,1.35);
     if(p.hide>0)ctx.globalAlpha=0.45;
