@@ -156,10 +156,11 @@ function update(dt){
     // 海洋：冰球能飘，飘久掉血；别的球在海里慢
     const inSea=p.x>WORLD_W*0.74;
     if(inSea){
+      if(!p.inSea){p.inSea=true;p.seaT=0;hurt(p,p.type==='ice'?1:2,'进海里了');}
       p.seaT+=dt;
-      if(p.seaT>4){p.seaT=0;hurt(p,p.type==='ice'?1:2,p.type==='ice'?'在海里减一滴血':'在海里减两滴血');}
+      if(p.seaT>60){p.seaT=0;hurt(p,2,'在海里待太久了');}
       if(p.type!=='ice'){p.vx*=Math.pow(0.3,dt);p.vy*=Math.pow(0.3,dt);}
-    }else p.seaT=0;
+    }else{p.inSea=false;p.seaT=0;}
     // 仙人掌
     if(p.jump<=0)G.cactus.forEach(c=>{if(Math.hypot(c.x-p.x,c.y-p.y)<42&&(!p.cacT||G.t-p.cacT>2)){p.cacT=G.t;hurt(p,1,'碰到仙人掌');}});
     // 血包
