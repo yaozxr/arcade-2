@@ -58,7 +58,13 @@ function clamp(v,a,b){return v<a?a:(v>b?b:v);}
 var WORLD_W=7600,WORLD_H=4400,BLOCK=300,STREET=230,CELLP=BLOCK+STREET;
 var buildings=[];
 for(var by=0;by<9;by++)for(var bx=0;bx<16;bx++){
-  buildings.push({x:bx*CELLP+STREET/2,y:by*CELLP+STREET/2,w:BLOCK,h:BLOCK,
+  // 楼大小位置都不一样，地图不方正；有些是公园广场没楼
+  var seed=Math.sin(bx*12.9898+by*78.233)*43758.5453;
+  var frac=seed-Math.floor(seed);
+  if(frac<0.12)continue;
+  var bw=BLOCK*(0.55+frac*0.5),bh=BLOCK*(0.55+((frac*7)%1)*0.5);
+  var ox=(BLOCK-bw)*((frac*13)%1),oy=(BLOCK-bh)*((frac*29)%1);
+  buildings.push({x:bx*CELLP+STREET/2+ox,y:by*CELLP+STREET/2+oy,w:bw,h:bh,
     col:['#9aa7c4','#a8b0a0','#b5a58f','#8f9bb8','#a3a3b8','#c4a3a3'][(bx*3+by*7)%6],
     hgt:rand(0.6,1.4)});
 }
