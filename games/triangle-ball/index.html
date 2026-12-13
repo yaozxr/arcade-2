@@ -209,8 +209,11 @@ function draw(){
   const camX=Math.max(0,Math.min(WORLD_W-W,me.x-W/2));
   const camY=Math.max(0,Math.min(WORLD_H-H,me.y-H/2));
   // 黑色棋盘
-  G.zones.forEach(z=>{
-    if(z.owner>=0){ctx.fillStyle=G.players[z.owner].color+'55';
+  G.zones.forEach((z,zi)=>{
+    const zx=Math.floor(z.x/z.w),zy=Math.floor(z.y/z.h);
+    ctx.fillStyle=(zx+zy)%2?'#fff':'#000';
+    ctx.fillRect(z.x-camX,z.y-camY,z.w,z.h);
+    if(z.owner>=0){ctx.fillStyle=G.players[z.owner].color+'88';
       ctx.fillRect(z.x-camX,z.y-camY,z.w,z.h);}
     ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=2;
     ctx.strokeRect(z.x-camX,z.y-camY,z.w,z.h);
