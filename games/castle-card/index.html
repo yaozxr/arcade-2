@@ -146,7 +146,7 @@ var TYPES = {
   archmage: {name:'大法师',   ico:'🧙', hp:6, move:2, rMin:1, rMax:3, dmg:1, desc:'沼泽术：2×2变沼泽（10回合一次）'},
   healer:   {name:'治疗师',   ico:'💚', hp:6, move:2, rMin:1, rMax:1, dmg:1, desc:'送1格自己的血给队友（歇2回合）'},
   catapult: {name:'投石车',   ico:'🪨', hp:6, move:1, rMin:2, rMax:3, dmg:1, desc:'石头砸一片，溅射旁边的人'},
-  summoner: {name:'召唤师',   ico:'✨', hp:6, move:2, rMin:1, rMax:1, dmg:1, desc:'全队凑10格血，召唤一位英雄'},
+  summoner: {name:'召唤师',   ico:'✨', hp:6, move:2, rMin:1, rMax:1, dmg:1, desc:'全队凑7格血，召唤一位英雄'},
   infantry: {name:'普通步兵', ico:'⚔️', hp:5, move:2, rMin:1, rMax:1, dmg:1, desc:'结阵：旁边有队友时少掉血'},
   siege:    {name:'攻城车',   ico:'🛒', hp:6, move:1, rMin:1, rMax:1, dmg:1, desc:'撞城墙和老巢掉2血'}
 };
@@ -2816,10 +2816,10 @@ async function useAbility(p, ab, target){
   }
   if (ab==='summon'){
     var allies = state.pieces.filter(function(a){ return a.side===p.side && a.hp>1; });
-    if (allies.length < 10){ logMsg('凑不够10格血（要10个队友各出1格）！'); return false; }
+    if (allies.length < 7){ logMsg('凑不够7格血（要7个队友各出1格）！'); return false; }
     var spot = freeNearBase(p.side);
     if (!spot){ logMsg('老巢旁边没地方站了！'); return false; }
-    allies.slice(0,10).forEach(function(a){ a.hp-=1; updateHpBar(a); });
+    allies.slice(0,7).forEach(function(a){ a.hp-=1; updateHpBar(a); });
     var type = ROSTER[Math.floor(Math.random()*ROSTER.length)];
     var np = addPiece(p.side, type, spot.x, spot.y);
     makePieceMesh(np);
@@ -3238,7 +3238,7 @@ async function aiTurn(){
     for (var j=0;j<abs.length;j++){
       var ab = abs[j].id;
       if (ab==='summon'){
-        if (mine.length<13 && state.pieces.filter(function(a){return a.side===side&&a.hp>1;}).length>=10){
+        if (mine.length<13 && state.pieces.filter(function(a){return a.side===side&&a.hp>1;}).length>=7){
           if (await useAbility(p, ab, null)){ await afterAction(p); return; }
         }
       } else if (ab==='heal'){
