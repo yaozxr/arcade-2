@@ -54,12 +54,12 @@ const LANES=5,FINISH=3000;
 function laneCenter(lane,d){
   return 0.5+Math.sin(d*0.010)*0.16+Math.sin(d*0.027)*0.07;
 }
-function laneWidth(d){return Math.max(0.20,0.30-d*0.00003);}
+function laneWidth(d){return Math.max(0.34,0.46-d*0.00004);}
 function springAt(lane,d){return false;}
 let G=null;
 function newGame(){
   G={running:false,over:false,t:0,dist:0,x:laneCenter(2,0),vx:0,vy:0,air:0,msg:'',msgT:0,
-     ais:[0,1,3,4].map(lane=>({lane,dist:lane*4,x:laneCenter(lane,0)+(lane-2)*0.05,speed:16.5+lane*0.9,alive:true,
+     ais:[0,1,3,4].map(lane=>({lane,dist:lane*14,x:laneCenter(lane,0)+(lane-2)*0.05,speed:16.5+lane*0.9,alive:true,
        color:['#ff5050','#50dc78',null,'#ffc83c','#c95cff'][lane]}))};
 }
 function say(m){G.msg=m;G.msgT=2;}
