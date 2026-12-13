@@ -154,16 +154,6 @@ function update(dt){
     p.x=Math.max(40,Math.min(WORLD_W-40,p.x+p.vx*dt));
     p.y=Math.max(40,Math.min(WORLD_H-40,p.y+p.vy*dt));
     if(Math.hypot(p.vx,p.vy)>20)p.a=Math.atan2(p.vy,p.vx);
-    // 海洋：冰球能飘，飘久掉血；别的球在海里慢
-    const inSea=p.x>WORLD_W*0.74;
-    if(inSea){
-      if(!p.inSea){p.inSea=true;p.seaT=0;hurt(p,p.type==='ice'?1:2,'进海里了');}
-      p.seaT+=dt;
-      if(p.seaT>60){p.seaT=0;hurt(p,2,'在海里待太久了');}
-      if(p.type!=='ice'){p.vx*=Math.pow(0.3,dt);p.vy*=Math.pow(0.3,dt);}
-    }else{p.inSea=false;p.seaT=0;}
-    // 仙人掌
-    if(p.jump<=0)G.cactus.forEach(c=>{if(Math.hypot(c.x-p.x,c.y-p.y)<42&&(!p.cacT||G.t-p.cacT>2)){p.cacT=G.t;hurt(p,1,'碰到仙人掌');}});
     // 血包
     G.packs.forEach(pk=>{if(Math.hypot(pk.x-p.x,pk.y-p.y)<46&&p.hp<p.maxhp){p.hp++;pk.x=Math.random()*WORLD_W;pk.y=Math.random()*WORLD_H;
       if(p.i===0)say('❤️ 回一滴血');}});
@@ -226,7 +216,7 @@ function draw(){
     ctx.strokeRect(z.x-camX,z.y-camY,z.w,z.h);
   });
   ctx.font='28px sans-serif';ctx.textAlign='center';
-  G.cactus.forEach(c=>ctx.fillText('🌵',c.x-camX,c.y-camY));
+  
   G.packs.forEach(pk=>ctx.fillText('❤️',pk.x-camX,pk.y-camY));
   G.players.forEach(p=>{
     if(p.dead>0)return;
