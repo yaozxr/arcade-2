@@ -42,12 +42,12 @@ const WORLD_W=5200,WORLD_H=3600;
 const mapImg=new Image();mapImg.src='img/map.webp?v=1';
 const BALLS=[
  {id:'fire',name:'火焰球',desc:'烧着别人，会传染'},
- {id:'ice',name:'冰球',desc:'冻住人，能飘过海'},
+ {id:'ice',name:'冰球',desc:'冻住人'},
  {id:'bolt',name:'闪电球',desc:'放电，周围一圈动不了'},
  {id:'iron',name:'大铁球',desc:'血多撞得远，跑得慢'},
  {id:'magnet',name:'磁铁球',desc:'吸血包过来'},
  {id:'shadow',name:'影子球',desc:'隐身三秒'},
- {id:'spring',name:'弹簧球',desc:'跳起来躲仙人掌'},
+ {id:'spring',name:'弹簧球',desc:'跳起来'},
  {id:'doctor',name:'医生球',desc:'慢慢回血，不减血'},
  {id:'magic',name:'魔法球',desc:'控制别人走'}];
 const imgs={};BALLS.forEach(b=>{imgs[b.id]=new Image();imgs[b.id].src='img/'+b.id+'.png?v=2';});
