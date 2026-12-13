@@ -61,6 +61,7 @@ const EQUIPS=[
   {id:'spring',name:'🌀弹簧鞋',desc:'自动弹过断口'},
 ];
 let G=null;
+const carImg=new Image();carImg.src='img/car.png?v=1';
 function newGame(){
   G={running:false,over:false,t:0,dist:0,speed:14,carX:0.5,steer:0,layer:0,
      equip:null,air:0,items:[],msg:'',msgT:0,
@@ -238,7 +239,15 @@ function draw(t){
   requestAnimationFrame(draw);
 }
 function drawCar(x,y,color,s){
-  const w=34*s,h=52*s;
+  const w=40*s,h=64*s;
+  if(carImg.complete&&carImg.naturalWidth){
+    ctx.fillStyle='rgba(0,0,0,.25)';
+    ctx.beginPath();ctx.ellipse(x,y+h/2,w/2,7*s,0,0,6.29);ctx.fill();
+    if(color!=='#3c8cff'){ctx.save();ctx.globalAlpha=0.35;ctx.fillStyle=color;
+      ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,10*s);ctx.fill();ctx.restore();}
+    ctx.drawImage(carImg,x-w/2,y-h/2,w,h);
+    return;
+  }
   ctx.fillStyle='rgba(0,0,0,.25)';
   ctx.beginPath();ctx.ellipse(x,y+h/2,w/2,7*s,0,0,6.29);ctx.fill();
   ctx.fillStyle=color;
