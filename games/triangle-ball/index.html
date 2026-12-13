@@ -132,7 +132,11 @@ function moveJoy(e){const r=joyEl.getBoundingClientRect();
   let dx=e.clientX-(r.left+64),dy=e.clientY-(r.top+64);
   const d=Math.hypot(dx,dy);if(d>44){dx*=44/d;dy*=44/d;}
   joy={x:dx/44,y:dy/44};stick.style.left=(39+dx)+'px';stick.style.top=(39+dy)+'px';}
-addEventListener('keydown',e=>{if(e.key===' ')useAbility(G.players[0]);});
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+  if(e.key===' '&&G)useAbility(G.players[0]);
+  if(e.key.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function update(dt){
   if(!G||G.over)return;
   G.t+=dt;G.left-=dt;
@@ -145,7 +149,11 @@ function update(dt){
     if(p.burn>0){p.burn-=dt;p.burnTick=(p.burnTick||0)+dt;
       if(p.burnTick>2){p.burnTick=0;hurt(p,1,'被烧着');}}
     let mx=0,my=0;
-    if(p.i===0){mx=joy.x;my=joy.y;}
+    if(p.i===0){mx=joy.x;my=joy.y;
+      if(keys['arrowup']||keys['w'])my=-1;
+      if(keys['arrowdown']||keys['s'])my=1;
+      if(keys['arrowleft']||keys['a'])mx=-1;
+      if(keys['arrowright']||keys['d'])mx=1;}
     else{
       if(Math.random()<dt*0.25||!p.tx){const z=G.zones[Math.floor(Math.random()*G.zones.length)];
         p.tx=z.x+z.w/2;p.ty=z.y+z.h/2;}
