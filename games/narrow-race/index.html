@@ -54,7 +54,16 @@ const LANES=5,FINISH=3000;
 function laneCenter(lane,d){
   return 0.5+Math.sin(d*0.010)*0.16+Math.sin(d*0.027)*0.07;
 }
-function laneWidth(d){return Math.max(0.34,0.46-d*0.00004);}
+function laneWidth(d){
+  // 有人并排路就宽，只有你一个人路就窄
+  let near=0;
+  if(G){
+    if(Math.abs(d-G.dist)<60)near++;
+    G.ais.forEach(ai=>{if(ai.alive&&Math.abs(d-ai.dist)<60)near++;});
+  }
+  const base=near>=3?0.52:(near===2?0.40:0.24);
+  return Math.max(0.18,base-d*0.00002);
+}
 function springAt(lane,d){return false;}
 let G=null;
 function newGame(){
