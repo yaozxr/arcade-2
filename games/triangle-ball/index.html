@@ -57,6 +57,19 @@ let selBall='fire',selTime=2,endless=false,hotFight=false;
 const COLORS=['#ff5252','#40c4ff','#69f0ae','#ffd740','#e040fb','#ffab40','#64ffda','#b2ff59','#ff8a80','#82b1ff'];
 let G=null,joy={x:0,y:0};
 function say(t){document.getElementById('say').textContent=t;}
+let bestCache=null;
+async function loadBest(){
+  const keys=[];
+  [1,2,3,4,5].forEach(m=>{keys.push(['triangle-ball-'+m,m+'分钟']);keys.push(['triangle-ball-'+m+'-hot','🔥热斗'+m+'分钟']);});
+  keys.push(['triangle-ball-endless','♾️无尽']);keys.push(['triangle-ball-endless-hot','🔥热斗无尽']);
+  const rows=await Promise.all(keys.map(async([k,label])=>{
+    let r={name:'',score:0};
+    try{r=await (await fetch('/api/records?game='+k)).json();}catch(e){}
+    return '<div>'+label+'最佳：<b>'+(r.score>0?r.score+'块'+(r.name?' by '+r.name:''):'还没人')+'</b></div>';
+  }));
+  bestCache=rows.join('');
+  const el=document.getElementById('bestBoard');if(el)el.innerHTML=bestCache;
+}
 function showMenu(msg){
   const o=document.getElementById('overlay');o.style.display='flex';
   o.innerHTML='<h1>🔺 弹球</h1>'+(msg?'<div style="font-size:20px;font-weight:900">'+msg+'</div>':'')+
@@ -66,6 +79,7 @@ function showMenu(msg){
   '<div>玩几分钟？</div><div class="times">'+[1,2,3,4,5].map(m=>'<button data-t="'+m+'" class="'+(!endless&&m===selTime?'on':'')+'">'+m+'分钟</button>').join('')+'<button data-t="0" class="'+(endless?'on':'')+'">♾️无尽</button></div>'+
   '<div class="times"><button id="hotBtn" class="'+(hotFight?'on':'')+'">🔥热斗模式'+(hotFight?'：开':'：关')+'</button></div>'+
   '<button class="big" id="startBtn">开始抢地盘</button>'+
+  '<div style="font-weight:900">🏆 最佳成绩</div><div id="bestBoard" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;text-align:left;font-size:14px">'+(bestCache||'<div>正在看纪录…</div>')+'</div>'+
   '<small style="text-align:left;max-width:520px">'+
   '🏁 <b>怎么赢</b>：选1到5分钟，到时间谁地盘多谁赢；无尽模式玩到死，看最多占几块，破纪录能签名<br>'+
   '🚩 <b>占地盘</b>：没人占的待5秒归你，抢别人的待7秒；占的时候掉一格血，计时重新开始<br>'+
@@ -81,6 +95,7 @@ function showMenu(msg){
   o.querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{if(el.dataset.t==='0'){endless=true;}else{endless=false;selTime=+el.dataset.t;}showMenu(msg);});
   document.getElementById('hotBtn').onclick=()=>{hotFight=!hotFight;showMenu(msg);};
   document.getElementById('startBtn').onclick=start;
+  loadBest();
 }
 function makePlayer(i,type,x,y){
   return {i,type,x,y,vx:0,vy:0,a:Math.random()*6.28,hp:type==='iron'?10:7,maxhp:type==='iron'?10:7,
