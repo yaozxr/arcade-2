@@ -70,7 +70,7 @@ function showMenu(msg){
   '🏁 <b>怎么赢</b>：选1到5分钟，到时间谁地盘多谁赢；无尽模式玩到死，看最多占几块，破纪录能签名<br>'+
   '🚩 <b>占地盘</b>：没人占的待5秒归你，抢别人的待7秒；占的时候掉一格血，计时重新开始<br>'+
   '🔺 <b>怎么攻击</b>：左下摇杆走路（键盘方向键也行），前面的三角戳中别人，对方掉1滴血还被弹飞<br>'+
-  '🔥 <b>热斗模式</b>：打别人一滴血，获得他的一片地；把他打死，他剩下的所有地全归你<br>'+
+  '🔥 <b>热斗模式</b>：打别人一滴血，获得他的一片地；把他打死，他剩下的所有地全归你；热斗的纪录和普通的分开算<br>'+
   '❤️ <b>血量</b>：开局7滴血（大铁球10滴），血没了就死了，不能复活，地盘全丢；吃❤️回1滴<br>'+
   '✨ <b>能力</b>：按右下能力按钮，用一次减1滴血（医生球不减），等6秒才能再用<br>'+
   '⚽ <b>各种球</b>：火焰球烧着别人会传染；冰球冻住人；闪电球放电周围一圈动不了；大铁球血多撞得远跑得慢；磁铁球吸血包；影子球隐身十秒；弹簧球跳起来；医生球慢慢回血；魔法球控制别人走<br>'+
@@ -219,8 +219,10 @@ function update(dt){
 }
 async function endlessEnd(){
   const score=G.peak;
+  const rk='triangle-ball-endless'+(hotFight?'-hot':'');
+  const rl=hotFight?'🔥热斗无尽纪录':'纪录';
   let rec={name:'',score:0};
-  try{rec=await (await fetch('/api/records?game=triangle-ball-endless')).json();}catch(e){}
+  try{rec=await (await fetch('/api/records?game='+rk)).json();}catch(e){}
   if(score>rec.score){
     const o=document.getElementById('overlay');o.style.display='flex';
     o.innerHTML='<h1>🎉 破纪录了！</h1><div style="font-size:22px;font-weight:900">死之前最多占了 '+score+' 块地盘</div>'+
@@ -230,10 +232,10 @@ async function endlessEnd(){
     document.getElementById('recBtn').onclick=async()=>{
       const name=document.getElementById('recName').value.trim()||'无名';
       localStorage.setItem('arcade2-record-name',name);
-      try{await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'triangle-ball-endless',name,score})});}catch(e){}
-      showMenu('🏆 纪录 '+score+' 块 by '+name);
+      try{await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rk,name,score})});}catch(e){}
+      showMenu('🏆 '+rl+' '+score+' 块 by '+name);
     };
-  }else showMenu('💀 死了，最多占了 '+score+' 块，纪录是 '+rec.score+' 块'+(rec.name?' by '+rec.name:''));
+  }else showMenu('💀 死了，最多占了 '+score+' 块，'+rl+'是 '+rec.score+' 块'+(rec.name?' by '+rec.name:''));
 }
 async function endGame(){
   G.over=true;
@@ -243,8 +245,10 @@ async function endGame(){
     G.countedWin=true;wins++;localStorage.setItem('tbWins',wins);
     unlocked=Math.min(9,1+Math.floor(wins/3));
   }
+  const rk='triangle-ball-'+selTime+(hotFight?'-hot':'');
+  const rl=(hotFight?'🔥热斗':'')+selTime+'分钟纪录';
   let rec={name:'',score:0};
-  try{rec=await (await fetch('/api/records?game=triangle-ball-'+selTime)).json();}catch(e){}
+  try{rec=await (await fetch('/api/records?game='+rk)).json();}catch(e){}
   if(myScore>rec.score){
     const o=document.getElementById('overlay');o.style.display='flex';
     o.innerHTML='<h1>🎉 破纪录了！</h1><div style="font-size:22px;font-weight:900">'+selTime+'分钟占了 '+myScore+' 块地盘</div>'+
@@ -254,8 +258,8 @@ async function endGame(){
     document.getElementById('recBtn').onclick=async()=>{
       const name=document.getElementById('recName').value.trim()||'无名';
       localStorage.setItem('arcade2-record-name',name);
-      try{await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'triangle-ball-'+selTime,name,score:myScore})});}catch(e){}
-      showMenu('🏆 '+selTime+'分钟纪录 '+myScore+' 块 by '+name);
+      try{await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:rk,name,score:myScore})});}catch(e){}
+      showMenu('🏆 '+rl+' '+myScore+' 块 by '+name);
     };
     return;
   }
