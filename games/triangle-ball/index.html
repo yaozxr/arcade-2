@@ -93,7 +93,8 @@ function zoneAt(x,y){return G.zones.find(z=>x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h
 function hurt(p,n,why){
   if(p.dead>0)return;
   p.hp-=n;
-  if(p.i===0)say('💔 掉血了！'+(why||''));
+  p.capT=0;
+  if(p.i===0)say('💔 掉血了！占地盘重新开始');
   if(p.hp<=0){p.dead=9999;
     G.zones.forEach(z=>{if(z.owner===p.i)z.owner=-1;});
     if(p.i===0)say('💀 你被打没了，不能复活，地盘全丢');}
