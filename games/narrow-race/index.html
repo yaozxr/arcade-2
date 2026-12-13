@@ -24,13 +24,22 @@
   <a href="/">← 回街机厅</a>
   <span id="dist">🏁 0 米</span>
   <span id="rank">到终点才排名</span>
+  <span id="recordHud"></span>
   <button id="startBtn">开始</button>
   <button onclick="location.reload()">重开</button>
 </div>
 <div id="wrap">
   <canvas id="cv"></canvas>
   <div id="joy"><div id="knob"></div></div>
-  <div id="over"><h1 id="overTitle"></h1><div id="overText"></div><button onclick="location.reload()">再来一局</button></div>
+  <div id="over"><h1 id="overTitle"></h1><div id="overText"></div>
+  <div id="recordBox" style="display:none;background:rgba(255,210,77,.15);border:2px solid #ffd24d;border-radius:16px;padding:14px 18px">
+    <div style="font-size:22px;font-weight:bold;color:#ffd24d">🎉 破纪录了！</div>
+    <div style="margin:8px 0">签个名，纪录就是你的：</div>
+    <input id="recordName" maxlength="12" placeholder="你的名字" style="font-size:17px;padding:8px 12px;border-radius:10px;border:1px solid #ffd24d;text-align:center">
+    <button id="recordBtn" style="margin-left:8px">签名</button>
+    <div id="recordDone" style="margin-top:8px;color:#ffd24d"></div>
+  </div>
+  <button onclick="location.reload()">再来一局</button></div>
 </div>
 <script>
 'use strict';
@@ -47,10 +56,7 @@ function laneCenter(lane,d){
   return base+Math.sin(d*0.013+lane*2.1)*0.052+Math.sin(d*0.034+lane*5.3)*0.028;
 }
 function laneWidth(d){return Math.max(0.042,0.066-d*0.000007);}
-function springAt(lane,d){
-  const i=Math.floor(d/300);
-  return i>0&&((i*7+lane*3)%5===0)&&Math.abs(d-(i*300+150))<14;
-}
+function springAt(lane,d){return false;}
 let G=null;
 function newGame(){
   G={running:false,over:false,t:0,dist:0,x:laneCenter(2,0),vx:0,vy:0,air:0,msg:'',msgT:0,
@@ -72,9 +78,6 @@ function step(dt){
   else if(Math.abs(G.x-c)>laneWidth(G.dist)/2){
     endGame(false,'掉下去了！');return;
   }
-  if(springAt(2,G.dist)&&Math.abs(G.x-c)<0.04&&G.air<=0){
-    G.air=1.2;say('🌀弹簧！弹走了！');
-  }
   G.ais.forEach(ai=>{
     if(!ai.alive)return;
     ai.dist+=ai.speed*dt*(1+Math.sin(G.t*0.7+ai.lane)*0.08);
@@ -95,6 +98,30 @@ function endGame(win,why){
     document.getElementById('overText').innerHTML='跑了 '+Math.floor(G.dist)+' 米<br>没到终点，没有名次';
   }
   document.getElementById('over').style.display='flex';
+  checkRecord(Math.floor(G.dist));
+}
+let bestRecord={name:'',score:0};
+fetch('/api/records?game=narrow-race').then(r=>r.json()).then(d=>{
+  bestRecord=d;
+  if(d.score>0)document.getElementById('recordHud').textContent='🏆纪录 '+d.score+'米 by '+d.name;
+}).catch(()=>{});
+function checkRecord(score){
+  if(score>bestRecord.score&&score>0){
+    document.getElementById('recordBox').style.display='block';
+    const inp=document.getElementById('recordName');
+    inp.value=localStorage.getItem('arcade2-record-name')||'';
+    document.getElementById('recordBtn').onclick=function(){
+      const name=inp.value.trim();
+      if(!name){inp.focus();return;}
+      localStorage.setItem('arcade2-record-name',name);
+      fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({game:'narrow-race',name,score})})
+        .then(r=>r.json()).then(d=>{
+          document.getElementById('recordDone').textContent=d.record?('✅ 纪录记好了：'+score+'米 by '+name):'纪录已经被别人破啦';
+          if(d.record)document.getElementById('recordHud').textContent='🏆纪录 '+score+'米 by '+name;
+        }).catch(()=>{document.getElementById('recordDone').textContent='没记上，再试一次';});
+    };
+  }
 }
 let lastT=0;
 function draw(t){
@@ -185,7 +212,7 @@ function draw(t){
     ctx.fillStyle='#fff';ctx.font='bold 19px sans-serif';ctx.textAlign='center';
     ctx.fillText('每人一条窄赛道，掉下去就输！',W/2,H*0.3+36);
     ctx.font='16px sans-serif';
-    ctx.fillText('左下摇杆自己开车 · 往上推前进 · 踩弹簧弹走 · 右下大地图看大家',W/2,H*0.3+66);
+    ctx.fillText('左下摇杆自己开车 · 往上推前进 · 右下大地图看大家',W/2,H*0.3+66);
   }
   requestAnimationFrame(draw);
 }
