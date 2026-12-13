@@ -248,9 +248,12 @@ function draw(){
   // 右下大地图
   const mw=Math.min(240,W*0.42),mh=mw*WORLD_H/WORLD_W,mx=W-mw-10,my=H-mh-118;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(mx-4,my-4,mw+8,mh+8);
-  ctx.fillStyle='#111';ctx.fillRect(mx,my,mw,mh);
-  G.zones.forEach(z=>{if(z.owner>=0){ctx.fillStyle=G.players[z.owner].color+'88';
-    ctx.fillRect(mx+z.x/WORLD_W*mw,my+z.y/WORLD_H*mh,z.w/WORLD_W*mw,z.h/WORLD_H*mh);}});
+  G.zones.forEach(z=>{
+    const zx=Math.floor(z.x/z.w),zy=Math.floor(z.y/z.h);
+    ctx.fillStyle=(zx+zy)%2?'#fff':'#000';
+    ctx.fillRect(mx+z.x/WORLD_W*mw,my+z.y/WORLD_H*mh,z.w/WORLD_W*mw,z.h/WORLD_H*mh);
+    if(z.owner>=0){ctx.fillStyle=G.players[z.owner].color+'88';
+      ctx.fillRect(mx+z.x/WORLD_W*mw,my+z.y/WORLD_H*mh,z.w/WORLD_W*mw,z.h/WORLD_H*mh);}});
   G.players.forEach(p=>{if(p.dead>0)return;
     ctx.fillStyle=p.i===0?'#fff':p.color;
     ctx.beginPath();ctx.arc(mx+p.x/WORLD_W*mw,my+p.y/WORLD_H*mh,p.i===0?5:3,0,6.29);ctx.fill();});
