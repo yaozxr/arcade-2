@@ -50,7 +50,7 @@ const BALLS=[
  {id:'spring',name:'弹簧球',desc:'跳起来躲仙人掌'},
  {id:'doctor',name:'医生球',desc:'慢慢回血，不减血'},
  {id:'magic',name:'魔法球',desc:'控制别人走'}];
-const imgs={};BALLS.forEach(b=>{imgs[b.id]=new Image();imgs[b.id].src='img/'+b.id+'.png?v=1';});
+const imgs={};BALLS.forEach(b=>{imgs[b.id]=new Image();imgs[b.id].src='img/'+b.id+'.png?v=2';});
 let wins=+localStorage.getItem('tbWins')||0;
 let unlocked=Math.min(9,1+Math.floor(wins/3));
 let selBall='fire',selTime=2;
@@ -61,7 +61,7 @@ function showMenu(msg){
   const o=document.getElementById('overlay');o.style.display='flex';
   o.innerHTML='<h1>🔺 弹球</h1>'+(msg?'<div style="font-size:20px;font-weight:900">'+msg+'</div>':'')+
   '<div>选你的球（赢3局解锁一个新球，已赢 '+wins+' 局）</div><div class="balls">'+
-  BALLS.map((b,i)=>'<button class="ball'+(b.id===selBall?' on':'')+(i>=unlocked?' lock':'')+'" data-b="'+b.id+'" data-i="'+i+'"><img src="img/'+b.id+'.png?v=1"><br>'+(i>=unlocked?'🔒':'')+b.name+'</button>').join('')+
+  BALLS.map((b,i)=>'<button class="ball'+(b.id===selBall?' on':'')+(i>=unlocked?' lock':'')+'" data-b="'+b.id+'" data-i="'+i+'"><img src="img/'+b.id+'.png?v=2"><br>'+(i>=unlocked?'🔒':'')+b.name+'</button>').join('')+
   '</div><div id="ballDesc">'+BALLS.find(b=>b.id===selBall).desc+'</div>'+
   '<div>玩几分钟？</div><div class="times">'+[1,2,3,4,5].map(m=>'<button data-t="'+m+'" class="'+(m===selTime?'on':'')+'">'+m+'分钟</button>').join('')+'</div>'+
   '<button class="big" id="startBtn">开始抢地盘</button>'+
