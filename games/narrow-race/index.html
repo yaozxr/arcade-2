@@ -51,7 +51,7 @@ function trackAt(d){
 }
 function plankX(i,t){
   // 长板在断口左右移动
-  return 0.5+Math.sin(t*0.9+i)*0.26;
+  return 0.5+Math.sin(t*0.55+i)*0.20;
 }
 const EQUIPS=[
   {id:'rail',name:'🛡️护栏',desc:'掉下去拉回来一次'},
@@ -102,13 +102,13 @@ function step(dt){
     G.air-=dt;
   }else if(tr.kind==='gap'){
     const px=plankX(tr.i,G.t);
-    if(Math.abs(G.carX-px)>0.075){
+    if(Math.abs(G.carX-px)>0.115){
       if(G.equip&&G.equip.id==='spring'){G.air=0.9;say('🌀弹簧鞋弹过去了！');}
       else fall();
     }
   }else if(tr.kind==='lift'){
     const px=plankX(tr.i,G.t*0.6);
-    if(Math.abs(G.carX-px)>0.085)fall();
+    if(Math.abs(G.carX-px)>0.125)fall();
     else if(Math.floor(G.dist/SEG)!==G.lastLift){G.lastLift=Math.floor(G.dist/SEG);G.layer++;say('⬆️升到第'+(G.layer+1)+'层！');}
   }else{
     if(Math.abs(G.carX-tr.cx)>tr.width/2)fall();
@@ -174,9 +174,9 @@ function draw(t){
       if(Math.floor(d/SEG)!==Math.floor((d+4)/SEG)||dd===130){
         const px=plankX(tr.i,G.t);
         ctx.fillStyle='#b07a3f';
-        ctx.fillRect((px-0.075)*W,y-SEG*scale/2,0.15*W,SEG*scale);
+        ctx.fillRect((px-0.115)*W,y-SEG*scale/2,0.23*W,SEG*scale);
         ctx.strokeStyle='#7a4d1f';ctx.lineWidth=2;
-        ctx.strokeRect((px-0.075)*W,y-SEG*scale/2,0.15*W,SEG*scale);
+        ctx.strokeRect((px-0.115)*W,y-SEG*scale/2,0.23*W,SEG*scale);
         ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
         ctx.fillText('移动长板',px*W,y);
       }
@@ -186,9 +186,9 @@ function draw(t){
       if(Math.floor(d/SEG)!==Math.floor((d+4)/SEG)||dd===130){
         const px=plankX(tr.i,G.t*0.6);
         ctx.fillStyle='#5f7cff';
-        ctx.fillRect((px-0.085)*W,y-SEG*scale/2,0.17*W,SEG*scale);
+        ctx.fillRect((px-0.125)*W,y-SEG*scale/2,0.25*W,SEG*scale);
         ctx.strokeStyle='#2a3a8f';ctx.lineWidth=2;
-        ctx.strokeRect((px-0.085)*W,y-SEG*scale/2,0.17*W,SEG*scale);
+        ctx.strokeRect((px-0.125)*W,y-SEG*scale/2,0.25*W,SEG*scale);
         ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
         ctx.fillText('⬆️升降板',px*W,y);
       }
