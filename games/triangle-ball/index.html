@@ -46,7 +46,7 @@ const BALLS=[
  {id:'bolt',name:'闪电球',desc:'放电，周围一圈动不了'},
  {id:'iron',name:'大铁球',desc:'血多撞得远，跑得慢'},
  {id:'magnet',name:'磁铁球',desc:'吸血包过来'},
- {id:'shadow',name:'影子球',desc:'隐身三秒'},
+ {id:'shadow',name:'影子球',desc:'隐身十秒'},
  {id:'spring',name:'弹簧球',desc:'跳起来'},
  {id:'doctor',name:'医生球',desc:'慢慢回血，不减血'},
  {id:'magic',name:'魔法球',desc:'控制别人走'}];
@@ -73,7 +73,7 @@ function showMenu(msg){
   '🔥 <b>热斗模式</b>：打别人一滴血，获得他的一片地；把他打死，他剩下的所有地全归你<br>'+
   '❤️ <b>血量</b>：开局7滴血（大铁球10滴），血没了就死了，不能复活，地盘全丢；吃❤️回1滴<br>'+
   '✨ <b>能力</b>：按右下能力按钮，用一次减1滴血（医生球不减），等6秒才能再用<br>'+
-  '⚽ <b>各种球</b>：火焰球烧着别人会传染；冰球冻住人；闪电球放电周围一圈动不了；大铁球血多撞得远跑得慢；磁铁球吸血包；影子球隐身三秒；弹簧球跳起来；医生球慢慢回血；魔法球控制别人走<br>'+
+  '⚽ <b>各种球</b>：火焰球烧着别人会传染；冰球冻住人；闪电球放电周围一圈动不了；大铁球血多撞得远跑得慢；磁铁球吸血包；影子球隐身十秒；弹簧球跳起来；医生球慢慢回血；魔法球控制别人走<br>'+
   '🔓 赢3局解锁一个新球 · 右下大地图看地盘和每个人在哪</small>';
   o.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{
     if(+el.dataset.i>=unlocked){say('🔒 赢3局解锁这个球');return;}
@@ -123,7 +123,7 @@ function useAbility(p){
   else if(p.type==='bolt')near.forEach(q=>q.stun=Math.max(q.stun,2.5));
   else if(p.type==='iron'){p.vx+=Math.cos(p.a)*700;p.vy+=Math.sin(p.a)*700;}
   else if(p.type==='magnet')G.packs.forEach(pk=>{if(Math.hypot(pk.x-p.x,pk.y-p.y)<600){pk.x=p.x;pk.y=p.y;}});
-  else if(p.type==='shadow')p.hide=3;
+  else if(p.type==='shadow')p.hide=10;
   else if(p.type==='spring')p.jump=1.2;
   else if(p.type==='doctor')p.hp=Math.min(p.maxhp,p.hp+2);
   else if(p.type==='magic'){const q=near[0];if(q)q.control=4;}
