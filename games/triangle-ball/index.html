@@ -230,6 +230,11 @@ async function endlessEnd(){
 async function endGame(){
   G.over=true;
   const myScore=G.zones.filter(z=>z.owner===0).length;
+  const counts0=G.players.map(p=>G.zones.filter(z=>z.owner===p.i).length);
+  if(myScore===Math.max(...counts0)&&myScore>0&&!G.countedWin){
+    G.countedWin=true;wins++;localStorage.setItem('tbWins',wins);
+    unlocked=Math.min(9,1+Math.floor(wins/3));
+  }
   let rec={name:'',score:0};
   try{rec=await (await fetch('/api/records?game=triangle-ball-'+selTime)).json();}catch(e){}
   if(myScore>rec.score){
@@ -250,7 +255,7 @@ async function endGame(){
   const best=Math.max(...counts);
   const win=counts[0]===best&&best>0;
   let msg;
-  if(win){wins++;localStorage.setItem('tbWins',wins);
+  if(win){
     const nu=Math.min(9,1+Math.floor(wins/3));
     msg='🏆 你赢了！地盘 '+counts[0]+' 块（已赢 '+wins+' 局）'+(nu>unlocked?' 🎉 解锁新球：'+BALLS[nu-1].name:'');
     unlocked=nu;
