@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>三角球大作战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0b2a1a;font-family:system-ui,sans-serif;overflow:hidden;color:#fff}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:5;font-weight:800;text-shadow:0 2px 4px #000}
+#hud a{color:#fff;text-decoration:none;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:999px}
+#info{background:rgba(0,0,0,.45);padding:6px 14px;border-radius:999px}
+#say{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:6px 16px;border-radius:999px;font-weight:800;z-index:5;white-space:nowrap}
+#joy{position:absolute;left:22px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.5);z-index:6;touch-action:none}
+#stick{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.75)}
+#ability{position:absolute;right:22px;bottom:34px;width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:radial-gradient(circle at 35% 30%,#ffd54f,#f57f17);color:#fff;font-size:16px;font-weight:900;z-index:6}
+#overlay{position:absolute;inset:0;background:rgba(4,20,12,.88);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;text-align:center;overflow:auto}
+#overlay h1{font-size:34px;color:#ffe14a;text-shadow:0 0 18px #f57f17}
+.balls{display:grid;grid-template-columns:repeat(3,96px);gap:10px}
+.ball{background:rgba(255,255,255,.1);border:3px solid transparent;border-radius:16px;padding:6px;cursor:pointer;color:#fff;font-weight:800}
+.ball img{width:72px;height:72px;object-fit:contain}
+.ball.on{border-color:#ffe14a;background:rgba(255,225,74,.2)}
+.ball.lock{opacity:.35}
+.times{display:flex;gap:8px}
+.times button,.big{padding:10px 18px;border-radius:999px;border:0;font-weight:900;font-size:16px;background:#37474f;color:#fff;cursor:pointer}
+.times button.on{background:#ffe14a;color:#333}
+.big{background:linear-gradient(180deg,#ff7043,#e64a19);font-size:22px;padding:14px 42px}
+small{opacity:.85;line-height:1.5}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud"><a href="/">🏠 回大厅</a><div id="info">三角球大作战</div></div>
+<div id="say">抢地盘！</div>
+<div id="joy"><div id="stick"></div></div>
+<button id="ability">✨能力</button>
+<div id="overlay"></div>
+<script>
+fetch('/api/plays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'triangle-ball'})}).catch(()=>{});
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener('resize',resize);resize();
+const WORLD_W=5200,WORLD_H=3600;
+const mapImg=new Image();mapImg.src='img/map.webp?v=1';
+const BALLS=[
+ {id:'fire',name:'火焰球',desc:'烧着别人，会传染'},
+ {id:'ice',name:'冰球',desc:'冻住人，能飘过海'},
+ {id:'bolt',name:'闪电球',desc:'放电，周围一圈动不了'},
+ {id:'iron',name:'大铁球',desc:'血多撞得远，跑得慢'},
+ {id:'magnet',name:'磁铁球',desc:'吸血包过来'},
+ {id:'shadow',name:'影子球',desc:'隐身三秒'},
+ {id:'spring',name:'弹簧球',desc:'跳起来躲仙人掌'},
+ {id:'doctor',name:'医生球',desc:'慢慢回血，不减血'},
+ {id:'magic',name:'魔法球',desc:'控制别人走'}];
+const imgs={};BALLS.forEach(b=>{imgs[b.id]=new Image();imgs[b.id].src='img/'+b.id+'.png?v=1';});
+let wins=+localStorage.getItem('tbWins')||0;
+let unlocked=Math.min(9,1+Math.floor(wins/3));
+let selBall='fire',selTime=2;
+const COLORS=['#ff5252','#40c4ff','#69f0ae','#ffd740','#e040fb','#ffab40','#64ffda','#b2ff59','#ff8a80','#82b1ff'];
+let G=null,joy={x:0,y:0};
+function say(t){document.getElementById('say').textContent=t;}
+function showMenu(msg){
+  const o=document.getElementById('overlay');o.style.display='flex';
+  o.innerHTML='<h1>🔺 三角球大作战</h1>'+(msg?'<div style="font-size:20px;font-weight:900">'+msg+'</div>':'')+
+  '<div>选你的球（赢3局解锁一个新球，已赢 '+wins+' 局）</div><div class="balls">'+
+  BALLS.map((b,i)=>'<button class="ball'+(b.id===selBall?' on':'')+(i>=unlocked?' lock':'')+'" data-b="'+b.id+'" data-i="'+i+'"><img src="img/'+b.id+'.png?v=1"><br>'+(i>=unlocked?'🔒':'')+b.name+'</button>').join('')+
+  '</div><div id="ballDesc">'+BALLS.find(b=>b.id===selBall).desc+'</div>'+
+  '<div>玩几分钟？</div><div class="times">'+[1,2,3,4,5].map(m=>'<button data-t="'+m+'" class="'+(m===selTime?'on':'')+'">'+m+'分钟</button>').join('')+'</div>'+
+  '<button class="big" id="startBtn">开始抢地盘</button>'+
+  '<small>左下摇杆走路，三角撞人对方掉血被弹走<br>没人占的地盘待10秒归你，抢别人的待15秒<br>用能力减1滴血（医生球不减）· 仙人掌碰到掉血<br>到时间谁地盘多谁赢 · 右下大地图看地盘和每个人</small>';
+  o.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{
+    if(+el.dataset.i>=unlocked){say('🔒 赢3局解锁这个球');return;}
+    selBall=el.dataset.b;showMenu(msg);});
+  o.querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{selTime=+el.dataset.t;showMenu(msg);});
+  document.getElementById('startBtn').onclick=start;
+}
+function makePlayer(i,type,x,y){
+  return {i,type,x,y,vx:0,vy:0,a:Math.random()*6.28,hp:type==='iron'?10:7,maxhp:type==='iron'?10:7,
+    color:COLORS[i%COLORS.length],burn:0,stun:0,hide:0,jump:0,control:0,cool:0,seaT:0,capT:0,capZone:-1,dead:0};
+}
+function start(){
+  document.getElementById('overlay').style.display='none';
+  const zones=[];
+  for(let zy=0;zy<6;zy++)for(let zx=0;zx<8;zx++)
+    zones.push({x:zx*WORLD_W/8,y:zy*WORLD_H/6,w:WORLD_W/8,h:WORLD_H/6,owner:-1});
+  const cactus=[];for(let i=0;i<40;i++)cactus.push({x:Math.random()*WORLD_W*0.28,y:Math.random()*WORLD_H});
+  const packs=[];for(let i=0;i<24;i++)packs.push({x:Math.random()*WORLD_W,y:Math.random()*WORLD_H});
+  const players=[makePlayer(0,selBall,WORLD_W/2,WORLD_H/2)];
+  for(let i=1;i<=30;i++)players.push(makePlayer(i,BALLS[i%9].id,Math.random()*WORLD_W,Math.random()*WORLD_H));
+  G={t:0,left:selTime*60,zones,cactus,packs,players,over:false};
+  say('抢地盘！待满10秒就是你的');
+}
+function zoneAt(x,y){return G.zones.find(z=>x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h);}
+function hurt(p,n,why){
+  if(p.dead>0)return;
+  p.hp-=n;
+  if(p.i===0)say('💔 掉血了！'+(why||''));
+  if(p.hp<=0){p.dead=5;p.hp=p.maxhp;
+    G.zones.forEach(z=>{if(z.owner===p.i)z.owner=-1;});
+    if(p.i===0)say('💀 你被打没了，地盘全丢，5秒后复活');}
+}
+function useAbility(p){
+  if(p.cool>0||p.dead>0||p.stun>0)return;
+  if(p.type!=='doctor'){if(p.hp<=1){if(p.i===0)say('血太少，不能用能力');return;}p.hp-=1;}
+  p.cool=6;
+  const near=G.players.filter(q=>q!==p&&q.dead<=0&&Math.hypot(q.x-p.x,q.y-p.y)<260);
+  if(p.type==='fire')near.forEach(q=>q.burn=5);
+  else if(p.type==='ice')near.forEach(q=>q.stun=Math.max(q.stun,2));
+  else if(p.type==='bolt')near.forEach(q=>q.stun=Math.max(q.stun,2.5));
+  else if(p.type==='iron'){p.vx+=Math.cos(p.a)*700;p.vy+=Math.sin(p.a)*700;}
+  else if(p.type==='magnet')G.packs.forEach(pk=>{if(Math.hypot(pk.x-p.x,pk.y-p.y)<600){pk.x=p.x;pk.y=p.y;}});
+  else if(p.type==='shadow')p.hide=3;
+  else if(p.type==='spring')p.jump=1.2;
+  else if(p.type==='doctor')p.hp=Math.min(p.maxhp,p.hp+2);
+  else if(p.type==='magic'){const q=near[0];if(q)q.control=4;}
+  if(p.i===0)say('✨ 用了能力'+(p.type==='doctor'?'':'，减1滴血'));
+}
+document.getElementById('ability').addEventListener('pointerdown',e=>{e.preventDefault();if(G)useAbility(G.players[0]);});
+const joyEl=document.getElementById('joy'),stick=document.getElementById('stick');
+let joyId=null;
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(joyId);moveJoy(e);});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
+function endJoy(e){if(e.pointerId===joyId){joyId=null;joy={x:0,y:0};stick.style.left='39px';stick.style.top='39px';}}
+joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
+function moveJoy(e){const r=joyEl.getBoundingClientRect();
+  let dx=e.clientX-(r.left+64),dy=e.clientY-(r.top+64);
+  const d=Math.hypot(dx,dy);if(d>44){dx*=44/d;dy*=44/d;}
+  joy={x:dx/44,y:dy/44};stick.style.left=(39+dx)+'px';stick.style.top=(39+dy)+'px';}
+addEventListener('keydown',e=>{if(e.key===' ')useAbility(G.players[0]);});
+function update(dt){
+  if(!G||G.over)return;
+  G.t+=dt;G.left-=dt;
+  if(G.left<=0){endGame();return;}
+  const me=G.players[0];
+  G.players.forEach(p=>{
+    if(p.dead>0){p.dead-=dt;if(p.dead<=0){p.x=Math.random()*WORLD_W;p.y=Math.random()*WORLD_H;}return;}
+    p.cool=Math.max(0,p.cool-dt);p.stun=Math.max(0,p.stun-dt);p.hide=Math.max(0,p.hide-dt);
+    p.jump=Math.max(0,p.jump-dt);p.control=Math.max(0,p.control-dt);
+    if(p.burn>0){p.burn-=dt;p.burnTick=(p.burnTick||0)+dt;
+      if(p.burnTick>2){p.burnTick=0;hurt(p,1,'被烧着');}}
+    let mx=0,my=0;
+    if(p.i===0){mx=joy.x;my=joy.y;}
+    else{
+      if(Math.random()<dt*0.25||!p.tx){const z=G.zones[Math.floor(Math.random()*G.zones.length)];
+        p.tx=z.x+z.w/2;p.ty=z.y+z.h/2;}
+      const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy)||1;
+      if(d>60){mx=dx/d;my=dy/d;}
+      if(Math.random()<dt*0.05)useAbility(p);
+    }
+    if(p.control>0&&p.i!==0){mx=-mx;my=-my;}
+    if(p.stun>0){mx=0;my=0;}
+    const sp=p.type==='bolt'?330:(p.type==='iron'?190:260);
+    p.vx+=mx*sp*dt*4;p.vy+=my*sp*dt*4;
+    p.vx*=Math.pow(0.12,dt);p.vy*=Math.pow(0.12,dt);
+    p.x=Math.max(40,Math.min(WORLD_W-40,p.x+p.vx*dt));
+    p.y=Math.max(40,Math.min(WORLD_H-40,p.y+p.vy*dt));
+    if(Math.hypot(p.vx,p.vy)>20)p.a=Math.atan2(p.vy,p.vx);
+    // 海洋：冰球能飘，飘久掉血；别的球在海里慢
+    const inSea=p.x>WORLD_W*0.74;
+    if(inSea){
+      if(p.type==='ice'){p.seaT+=dt;if(p.seaT>4){p.seaT=0;hurt(p,1,'冰化了');}}
+      else{p.vx*=Math.pow(0.3,dt);p.vy*=Math.pow(0.3,dt);}
+    }else p.seaT=0;
+    // 仙人掌
+    if(p.jump<=0)G.cactus.forEach(c=>{if(Math.hypot(c.x-p.x,c.y-p.y)<42&&(!p.cacT||G.t-p.cacT>2)){p.cacT=G.t;hurt(p,1,'碰到仙人掌');}});
+    // 血包
+    G.packs.forEach(pk=>{if(Math.hypot(pk.x-p.x,pk.y-p.y)<46&&p.hp<p.maxhp){p.hp++;pk.x=Math.random()*WORLD_W;pk.y=Math.random()*WORLD_H;
+      if(p.i===0)say('❤️ 回一滴血');}});
+    // 占地盘
+    const z=zoneAt(p.x,p.y);
+    if(z){
+      const zi=G.zones.indexOf(z);
+      if(z.owner!==p.i){
+        if(p.capZone!==zi){p.capZone=zi;p.capT=0;}
+        p.capT+=dt;
+        const need=z.owner===-1?10:15;
+        if(p.i===0)say('🚩 占地盘中 '+Math.floor(p.capT)+' / '+need+' 秒，别离开！');
+        if(p.capT>=need){z.owner=p.i;p.capT=0;if(p.i===0)say('🎉 这块地盘归你了！');}
+      }else p.capT=0;
+    }
+  });
+  // 三角撞人 + 火传染
+  for(let i=0;i<G.players.length;i++)for(let j=0;j<G.players.length;j++){
+    if(i===j)continue;
+    const a=G.players[i],b=G.players[j];
+    if(a.dead>0||b.dead>0)continue;
+    const tx=a.x+Math.cos(a.a)*52,ty=a.y+Math.sin(a.a)*52;
+    if(Math.hypot(tx-b.x,ty-b.y)<44&&Math.hypot(a.vx,a.vy)>120&&(!a.hitT||G.t-a.hitT>1)){
+      a.hitT=G.t;
+      b.vx+=Math.cos(a.a)*520;b.vy+=Math.sin(a.a)*520;
+      if(a.type!=='doctor')hurt(b,1,'被三角撞到');
+      if(a.type==='fire')b.burn=5;
+      if(a.i===0)say('💥 撞到了！');
+    }
+    if(a.burn>0&&Math.hypot(a.x-b.x,a.y-b.y)<80)b.burn=Math.max(b.burn,4);
+  }
+  const mine=G.zones.filter(z=>z.owner===0).length;
+  document.getElementById('info').textContent='⏰ '+Math.ceil(G.left)+'秒 · ❤️'+me.hp+' · 🚩地盘 '+mine+'块';
+}
+function endGame(){
+  G.over=true;
+  const counts=G.players.map(p=>G.zones.filter(z=>z.owner===p.i).length);
+  const best=Math.max(...counts);
+  const win=counts[0]===best&&best>0;
+  let msg;
+  if(win){wins++;localStorage.setItem('tbWins',wins);
+    const nu=Math.min(9,1+Math.floor(wins/3));
+    msg='🏆 你赢了！地盘 '+counts[0]+' 块（已赢 '+wins+' 局）'+(nu>unlocked?' 🎉 解锁新球：'+BALLS[nu-1].name:'');
+    unlocked=nu;
+  }else msg='😢 输了，你的地盘 '+counts[0]+' 块，最多的有 '+best+' 块';
+  showMenu(msg);
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#2e7d32';ctx.fillRect(0,0,W,H);
+  if(!G)return;
+  const me=G.players[0];
+  const camX=Math.max(0,Math.min(WORLD_W-W,me.x-W/2));
+  const camY=Math.max(0,Math.min(WORLD_H-H,me.y-H/2));
+  if(mapImg.complete)ctx.drawImage(mapImg,-camX,-camY,WORLD_W,WORLD_H);
+  G.zones.forEach(z=>{
+    if(z.owner>=0){ctx.fillStyle=G.players[z.owner].color+'55';
+      ctx.fillRect(z.x-camX,z.y-camY,z.w,z.h);}
+    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=2;
+    ctx.strokeRect(z.x-camX,z.y-camY,z.w,z.h);
+  });
+  ctx.font='28px sans-serif';ctx.textAlign='center';
+  G.cactus.forEach(c=>ctx.fillText('🌵',c.x-camX,c.y-camY));
+  G.packs.forEach(pk=>ctx.fillText('❤️',pk.x-camX,pk.y-camY));
+  G.players.forEach(p=>{
+    if(p.dead>0)return;
+    const x=p.x-camX,y=p.y-camY;
+    if(x<-90||y<-90||x>W+90||y>H+90)return;
+    if(p.hide>0&&p.i!==0)return;
+    ctx.save();ctx.translate(x,y);
+    if(p.jump>0)ctx.scale(1.35,1.35);
+    if(p.hide>0)ctx.globalAlpha=0.45;
+    // 三角武器
+    ctx.save();ctx.rotate(p.a);
+    ctx.fillStyle=p.color;ctx.beginPath();
+    ctx.moveTo(66,0);ctx.lineTo(34,-20);ctx.lineTo(34,20);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.restore();
+    const img=imgs[p.type];
+    if(img.complete)ctx.drawImage(img,-42,-42,84,84);
+    else{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(0,0,38,0,6.29);ctx.fill();}
+    ctx.restore();
+    if(p.burn>0)ctx.fillText('🔥',x,y-52);
+    if(p.stun>0)ctx.fillText('💫',x,y-52);
+    ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(x-34,y+46,68,9);
+    ctx.fillStyle=p.i===0?'#69f0ae':'#ff5252';
+    ctx.fillRect(x-34,y+46,68*Math.max(0,p.hp)/p.maxhp,9);
+    if(p.i===0){ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.fillText('你',x,y-56);}
+  });
+  // 右下大地图
+  const mw=Math.min(240,W*0.42),mh=mw*WORLD_H/WORLD_W,mx=W-mw-10,my=H-mh-118;
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(mx-4,my-4,mw+8,mh+8);
+  if(mapImg.complete)ctx.drawImage(mapImg,mx,my,mw,mh);
+  G.zones.forEach(z=>{if(z.owner>=0){ctx.fillStyle=G.players[z.owner].color+'88';
+    ctx.fillRect(mx+z.x/WORLD_W*mw,my+z.y/WORLD_H*mh,z.w/WORLD_W*mw,z.h/WORLD_H*mh);}});
+  G.players.forEach(p=>{if(p.dead>0)return;
+    ctx.fillStyle=p.i===0?'#fff':p.color;
+    ctx.beginPath();ctx.arc(mx+p.x/WORLD_W*mw,my+p.y/WORLD_H*mh,p.i===0?5:3,0,6.29);ctx.fill();});
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop);}
+showMenu();
+requestAnimationFrame(loop);
+</script></body></html>
