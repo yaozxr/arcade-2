@@ -460,6 +460,9 @@ function update(dt,t){
       if(Math.random()<0.8)floatText(o.x,o.y-64,'🔧 他的零件坏了！','#ff8a75');
       p.v*=0.8;
       p.x-=Math.cos(p.a)*14;p.y-=Math.sin(p.a)*14;
+      var pushA=Math.atan2(p.y-o.y,p.x-o.x);
+      p.x+=Math.cos(pushA)*8;p.y+=Math.sin(pushA)*8;
+      o.x-=Math.cos(pushA)*8;o.y-=Math.sin(pushA)*8;
     }
     if(Math.hypot(o.x-FINISH.x,o.y-FINISH.y)<130&&!o.done){o.done=++finished;o.rank=finished;}
   });
