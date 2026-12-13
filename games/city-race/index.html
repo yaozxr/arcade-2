@@ -55,23 +55,12 @@ function rand(a,b){return a+Math.random()*(b-a);}
 function clamp(v,a,b){return v<a?a:(v>b?b:v);}
 
 /* ---------- 城市 ---------- */
-var WORLD_W=7600,WORLD_H=4400,BLOCK=300,STREET=230,CELLP=BLOCK+STREET;
+var WORLD_W=7600,WORLD_H=4400,BLOCK=340,STREET=150,CELLP=BLOCK+STREET;
 var buildings=[];
 for(var by=0;by<9;by++)for(var bx=0;bx<16;bx++){
-  // 楼大小位置都不一样，地图不方正；有些是公园广场没楼
-  var seed=Math.sin(bx*12.9898+by*78.233)*43758.5453;
-  var frac=seed-Math.floor(seed);
-  if(frac<0.03)continue;
-  // 一块地里挤好几栋楼
-  var nB=2+Math.floor(frac*3);
-  for(var bi2=0;bi2<nB;bi2++){
-    var f2=((frac*(bi2+3)*17)%1);
-    var bw=BLOCK*(0.42+f2*0.3),bh=BLOCK*(0.42+((f2*7)%1)*0.3);
-    var ox=(BLOCK-bw)*((f2*13)%1),oy=(BLOCK-bh)*((f2*29)%1);
-    buildings.push({x:bx*CELLP+STREET/2+ox,y:by*CELLP+STREET/2+oy,w:bw,h:bh,
-      col:['#9aa7c4','#a8b0a0','#b5a58f','#8f9bb8','#a3a3b8','#c4a3a3'][(bx*3+by*7+bi2)%6],
-      hgt:rand(0.6,1.4)});
-  }
+  buildings.push({x:bx*CELLP+STREET/2,y:by*CELLP+STREET/2,w:BLOCK,h:BLOCK,
+    col:['#9aa7c4','#a8b0a0','#b5a58f','#8f9bb8','#a3a3b8','#c4a3a3'][(bx*3+by*7)%6],
+    hgt:rand(0.6,1.4)});
 }
 /* 自行车道：穿过楼块的绿色小路（只有自行车和走路能进） */
 var bikeLanes=[];
@@ -132,7 +121,7 @@ function newRace(){
     o.wp=0;opponents.push(o);
   }
   opponents.forEach(function(o){o.v=0;});
-  shells=[];floats=[];redRuns=0;finished=0;police=null;chaseT=0;partCool={};
+  shells=[];floats=[];redRuns=0;finished=0;police=null;chaseT=0;
   bikes.forEach(function(b){b.taken=false;});
   document.getElementById('goal').textContent='🏁 冲向终点！红灯只能闯一次，撞行人输';
 }
@@ -365,7 +354,7 @@ function onBikeLane(x,y){
   return false;
 }
 function collideWorld(r){
-  if(r.fly>0){r.x=clamp(r.x,60,WORLD_W-60);r.y=clamp(r.y,60,WORLD_H-60);return;}
+  if(r.fly>0)return;
   if((r.mode==='walk'||r.vehicle==='bike')&&onBikeLane(r.x,r.y)){
     r.x=clamp(r.x,30,WORLD_W-30);r.y=clamp(r.y,30,WORLD_H-30);return;
   }
@@ -536,22 +525,9 @@ function win(rank,sec){
 }
 
 /* ---------- 用零件 / 上下车 ---------- */
-var partCool={};
 function usePart(onlyId){
   if(!playing||player.mode!=='drive')return;
   var p=player;
-  var now=performance.now()/1000;
-  var want=onlyId||['booster','spring','cannon','arm'].filter(function(id){return hasPart(id)&&!p.broken[id];})[0];
-  if(want==='spring'&&(partCool.springUsed||0)>=3){
-    tip('🌀 弹簧一局只能用三次，已经用完了');
-    return;
-  }
-  if(want&&partCool[want]&&now-partCool[want]<10){
-    tip('⏳ '+PARTS[want].name+' 还要等 '+Math.ceil(10-(now-partCool[want]))+' 秒才能再用');
-    return;
-  }
-  if(want)partCool[want]=now;
-  if(want==='spring')partCool.springUsed=(partCool.springUsed||0)+1;
   if((!onlyId||onlyId==='booster')&&hasPart('booster')&&!p.broken.booster){
     var slot=slotOf('booster');
     if(slot==='bottom'){p.fly=2.2;tip('🚀 飞起来了！只能飞一小段');}
