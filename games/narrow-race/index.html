@@ -87,9 +87,13 @@ function step(dt){
 function endGame(win,why){
   if(G.over)return;
   G.over=true;G.running=false;
-  const rank=1+G.ais.filter(a=>a.alive&&a.dist>G.dist).length;
   document.getElementById('overTitle').textContent=win?'🏆 到终点啦！':'💥 '+why;
-  document.getElementById('overText').innerHTML='跑了 '+Math.floor(G.dist)+' 米<br>名次第 '+rank+' 名';
+  if(win){
+    const finishedBefore=G.ais.filter(a=>a.alive&&a.dist>=FINISH).length;
+    document.getElementById('overText').innerHTML='跑了 '+Math.floor(G.dist)+' 米<br>名次第 '+(finishedBefore+1)+' 名';
+  }else{
+    document.getElementById('overText').innerHTML='跑了 '+Math.floor(G.dist)+' 米<br>没到终点，没有名次';
+  }
   document.getElementById('over').style.display='flex';
 }
 let lastT=0;
