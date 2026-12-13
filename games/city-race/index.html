@@ -525,9 +525,16 @@ function win(rank,sec){
 }
 
 /* ---------- 用零件 / 上下车 ---------- */
+var springCool=0;
 function usePart(onlyId){
   if(!playing||player.mode!=='drive')return;
   var p=player;
+  var wantSpring=onlyId==='spring'||(!onlyId&&hasPart('spring')&&!p.broken.spring&&!hasPart('booster'));
+  if(wantSpring){
+    var nowS=performance.now()/1000;
+    if(nowS-springCool<5){tip('🌀 弹簧还要等 '+Math.ceil(5-(nowS-springCool))+' 秒');return;}
+    springCool=nowS;
+  }
   if((!onlyId||onlyId==='booster')&&hasPart('booster')&&!p.broken.booster){
     var slot=slotOf('booster');
     if(slot==='bottom'){p.fly=2.2;tip('🚀 飞起来了！只能飞一小段');}
