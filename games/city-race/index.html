@@ -121,7 +121,7 @@ function newRace(){
     o.wp=0;opponents.push(o);
   }
   opponents.forEach(function(o){o.v=0;});
-  shells=[];floats=[];redRuns=0;finished=0;police=null;chaseT=0;
+  shells=[];floats=[];redRuns=0;finished=0;police=null;chaseT=0;partCool={};
   bikes.forEach(function(b){b.taken=false;});
   document.getElementById('goal').textContent='🏁 冲向终点！红灯只能闯一次，撞行人输';
 }
@@ -531,11 +531,16 @@ function usePart(onlyId){
   var p=player;
   var now=performance.now()/1000;
   var want=onlyId||['booster','spring','cannon','arm'].filter(function(id){return hasPart(id)&&!p.broken[id];})[0];
+  if(want==='spring'&&partCool.springUsed){
+    tip('🌀 弹簧一局只能用一次，已经用过了');
+    return;
+  }
   if(want&&partCool[want]&&now-partCool[want]<10){
     tip('⏳ '+PARTS[want].name+' 还要等 '+Math.ceil(10-(now-partCool[want]))+' 秒才能再用');
     return;
   }
   if(want)partCool[want]=now;
+  if(want==='spring')partCool.springUsed=true;
   if((!onlyId||onlyId==='booster')&&hasPart('booster')&&!p.broken.booster){
     var slot=slotOf('booster');
     if(slot==='bottom'){p.fly=2.2;tip('🚀 飞起来了！只能飞一小段');}
