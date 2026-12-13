@@ -93,9 +93,9 @@ function hurt(p,n,why){
   if(p.dead>0)return;
   p.hp-=n;
   if(p.i===0)say('💔 掉血了！'+(why||''));
-  if(p.hp<=0){p.dead=5;p.hp=p.maxhp;
+  if(p.hp<=0){p.dead=9999;
     G.zones.forEach(z=>{if(z.owner===p.i)z.owner=-1;});
-    if(p.i===0)say('💀 你被打没了，地盘全丢，5秒后复活');}
+    if(p.i===0)say('💀 你被打没了，不能复活，地盘全丢');}
 }
 function useAbility(p){
   if(p.cool>0||p.dead>0||p.stun>0)return;
@@ -131,7 +131,7 @@ function update(dt){
   if(G.left<=0){endGame();return;}
   const me=G.players[0];
   G.players.forEach(p=>{
-    if(p.dead>0){p.dead-=dt;if(p.dead<=0){p.x=Math.random()*WORLD_W;p.y=Math.random()*WORLD_H;}return;}
+    if(p.dead>0)return;
     p.cool=Math.max(0,p.cool-dt);p.stun=Math.max(0,p.stun-dt);p.hide=Math.max(0,p.hide-dt);
     p.jump=Math.max(0,p.jump-dt);p.control=Math.max(0,p.control-dt);
     if(p.burn>0){p.burn-=dt;p.burnTick=(p.burnTick||0)+dt;
