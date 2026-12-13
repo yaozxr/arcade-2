@@ -68,8 +68,8 @@ function step(dt){
   G.t+=dt;
   if(G.msgT>0)G.msgT-=dt;
   // 摇杆控制：上下左右都自己控制，不自己动
-  G.x+=joy.x*dt*0.11;
-  const spd=joy.y*20; // 往上推前进
+  G.x+=joy.x*dt*0.55;
+  const spd=joy.y*30; // 往上推前进
   if(spd>0||G.air>0)G.dist+=Math.max(0,spd)*dt*(G.air>0?1.8:1);
   G.x=Math.max(0.02,Math.min(0.98,G.x));
   const c=laneCenter(2,G.dist);
@@ -248,8 +248,6 @@ function joyMove(e){
   let dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
   const len=Math.hypot(dx,dy);
   if(len>1){dx/=len;dy/=len;}
-  if(Math.abs(dx)<0.18)dx=0;
-  if(Math.abs(dy)<0.18)dy=0;
   joy.x=dx;joy.y=-dy;
   knob.style.transform='translate(calc(-50% + '+(dx*36)+'px), calc(-50% + '+(dy*36)+'px))';
 }
