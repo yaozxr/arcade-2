@@ -55,7 +55,7 @@ function rand(a,b){return a+Math.random()*(b-a);}
 function clamp(v,a,b){return v<a?a:(v>b?b:v);}
 
 /* ---------- 城市 ---------- */
-var WORLD_W=7600,WORLD_H=4400,BLOCK=340,STREET=150,CELLP=BLOCK+STREET;
+var WORLD_W=7600,WORLD_H=4400,BLOCK=300,STREET=230,CELLP=BLOCK+STREET;
 var buildings=[];
 for(var by=0;by<9;by++)for(var bx=0;bx<16;bx++){
   buildings.push({x:bx*CELLP+STREET/2,y:by*CELLP+STREET/2,w:BLOCK,h:BLOCK,
