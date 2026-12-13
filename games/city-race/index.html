@@ -428,8 +428,8 @@ function update(dt,t){
     chaseT-=dt;
     var pdx=p.x-police.x,pdy=p.y-police.y,pd2=Math.hypot(pdx,pdy);
     var pta=Math.atan2(pdy,pdx),pda=((pta-police.a+Math.PI*3)%(Math.PI*2))-Math.PI;
-    police.a+=clamp(pda,-2.6*dt,2.6*dt);
-    police.v=Math.min(345,police.v+300*dt);
+    police.a+=clamp(pda,-1.15*dt,1.15*dt);
+    police.v=Math.min(415,police.v+320*dt);
     police.x+=Math.cos(police.a)*police.v*dt;
     police.y+=Math.sin(police.a)*police.v*dt;
     collideWorld(police);
