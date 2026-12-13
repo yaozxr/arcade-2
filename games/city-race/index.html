@@ -525,9 +525,17 @@ function win(rank,sec){
 }
 
 /* ---------- 用零件 / 上下车 ---------- */
+var partCool={};
 function usePart(onlyId){
   if(!playing||player.mode!=='drive')return;
   var p=player;
+  var now=performance.now()/1000;
+  var want=onlyId||['booster','spring','cannon','arm'].filter(function(id){return hasPart(id)&&!p.broken[id];})[0];
+  if(want&&partCool[want]&&now-partCool[want]<30){
+    tip('⏳ '+PARTS[want].name+' 还要等 '+Math.ceil(30-(now-partCool[want]))+' 秒才能再用');
+    return;
+  }
+  if(want)partCool[want]=now;
   if((!onlyId||onlyId==='booster')&&hasPart('booster')&&!p.broken.booster){
     var slot=slotOf('booster');
     if(slot==='bottom'){p.fly=2.2;tip('🚀 飞起来了！只能飞一小段');}
