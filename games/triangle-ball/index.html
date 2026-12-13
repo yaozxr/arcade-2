@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>三角球大作战</title>
+<title>弹球</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#0b2a1a;font-family:system-ui,sans-serif;overflow:hidden;color:#fff}
@@ -27,7 +27,7 @@ body{background:#0b2a1a;font-family:system-ui,sans-serif;overflow:hidden;color:#
 small{opacity:.85;line-height:1.5}
 </style></head><body>
 <canvas id="cv"></canvas>
-<div id="hud"><a href="/">🏠 回大厅</a><div id="info">三角球大作战</div></div>
+<div id="hud"><a href="/">🏠 回大厅</a><div id="info">弹球</div></div>
 <div id="say">抢地盘！</div>
 <div id="joy"><div id="stick"></div></div>
 <button id="ability">✨能力</button>
@@ -59,7 +59,7 @@ let G=null,joy={x:0,y:0};
 function say(t){document.getElementById('say').textContent=t;}
 function showMenu(msg){
   const o=document.getElementById('overlay');o.style.display='flex';
-  o.innerHTML='<h1>🔺 三角球大作战</h1>'+(msg?'<div style="font-size:20px;font-weight:900">'+msg+'</div>':'')+
+  o.innerHTML='<h1>🔺 弹球</h1>'+(msg?'<div style="font-size:20px;font-weight:900">'+msg+'</div>':'')+
   '<div>选你的球（赢3局解锁一个新球，已赢 '+wins+' 局）</div><div class="balls">'+
   BALLS.map((b,i)=>'<button class="ball'+(b.id===selBall?' on':'')+(i>=unlocked?' lock':'')+'" data-b="'+b.id+'" data-i="'+i+'"><img src="img/'+b.id+'.png?v=1"><br>'+(i>=unlocked?'🔒':'')+b.name+'</button>').join('')+
   '</div><div id="ballDesc">'+BALLS.find(b=>b.id===selBall).desc+'</div>'+
