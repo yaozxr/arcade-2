@@ -79,8 +79,8 @@ function makePlayer(i,type,x,y){
 function start(){
   document.getElementById('overlay').style.display='none';
   const zones=[];
-  for(let zy=0;zy<6;zy++)for(let zx=0;zx<8;zx++)
-    zones.push({x:zx*WORLD_W/8,y:zy*WORLD_H/6,w:WORLD_W/8,h:WORLD_H/6,owner:-1});
+  for(let zy=0;zy<12;zy++)for(let zx=0;zx<16;zx++)
+    zones.push({x:zx*WORLD_W/16,y:zy*WORLD_H/12,w:WORLD_W/16,h:WORLD_H/12,owner:-1});
   const cactus=[];for(let i=0;i<40;i++)cactus.push({x:Math.random()*WORLD_W*0.28,y:Math.random()*WORLD_H});
   const packs=[];for(let i=0;i<24;i++)packs.push({x:Math.random()*WORLD_W,y:Math.random()*WORLD_H});
   const players=[makePlayer(0,selBall,WORLD_W/2,WORLD_H/2)];
@@ -178,7 +178,7 @@ function update(dt){
     const tx=a.x+Math.cos(a.a)*52,ty=a.y+Math.sin(a.a)*52;
     if(Math.hypot(tx-b.x,ty-b.y)<44&&Math.hypot(a.vx,a.vy)>120&&(!a.hitT||G.t-a.hitT>1)){
       a.hitT=G.t;
-      b.vx+=Math.cos(a.a)*520;b.vy+=Math.sin(a.a)*520;
+      b.vx+=Math.cos(a.a)*950;b.vy+=Math.sin(a.a)*950;
       if(a.type!=='doctor')hurt(b,1,'被三角撞到');
       if(a.type==='fire')b.burn=5;
       if(a.i===0)say('💥 撞到了！');
