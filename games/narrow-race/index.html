@@ -86,11 +86,11 @@ function step(dt){
   });
   G.ais.forEach(ai=>{
     if(!ai.alive)return;
-    if(Math.abs(ai.dist-G.dist)<7&&Math.abs(ai.x-G.x)<0.045){
+    if(Math.abs(ai.dist-G.dist)<7&&Math.abs(ai.x-G.x)<0.045&&(!ai.bumpT||G.t-ai.bumpT>0.8)){
+      ai.bumpT=G.t;
       const dir=ai.x>=G.x?1:-1;
-      ai.x+=dir*0.10;
-      ai.dist-=2;
-      say('💥撞退了！');
+      ai.x+=dir*0.03;
+      say('💥撞歪了一点！');
     }
   });
   document.getElementById('dist').textContent='🏁 '+Math.floor(G.dist)+' 米';
