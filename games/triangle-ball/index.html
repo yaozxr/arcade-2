@@ -53,7 +53,7 @@ const BALLS=[
 const imgs={};BALLS.forEach(b=>{imgs[b.id]=new Image();imgs[b.id].src='img/'+b.id+'.png?v=2';});
 let wins=+localStorage.getItem('tbWins')||0;
 let unlocked=Math.min(9,1+Math.floor(wins/3));
-let selBall='fire',selTime=2;
+let selBall='fire',selTime=2,endless=false;
 const COLORS=['#ff5252','#40c4ff','#69f0ae','#ffd740','#e040fb','#ffab40','#64ffda','#b2ff59','#ff8a80','#82b1ff'];
 let G=null,joy={x:0,y:0};
 function say(t){document.getElementById('say').textContent=t;}
@@ -63,13 +63,13 @@ function showMenu(msg){
   '<div>选你的球（赢3局解锁一个新球，已赢 '+wins+' 局）</div><div class="balls">'+
   BALLS.map((b,i)=>'<button class="ball'+(b.id===selBall?' on':'')+(i>=unlocked?' lock':'')+'" data-b="'+b.id+'" data-i="'+i+'"><img src="img/'+b.id+'.png?v=2"><br>'+(i>=unlocked?'🔒':'')+b.name+'</button>').join('')+
   '</div><div id="ballDesc">'+BALLS.find(b=>b.id===selBall).desc+'</div>'+
-  '<div>玩几分钟？</div><div class="times">'+[1,2,3,4,5].map(m=>'<button data-t="'+m+'" class="'+(m===selTime?'on':'')+'">'+m+'分钟</button>').join('')+'</div>'+
+  '<div>玩几分钟？</div><div class="times">'+[1,2,3,4,5].map(m=>'<button data-t="'+m+'" class="'+(!endless&&m===selTime?'on':'')+'">'+m+'分钟</button>').join('')+'<button data-t="0" class="'+(endless?'on':'')+'">♾️无尽</button></div>'+
   '<button class="big" id="startBtn">开始抢地盘</button>'+
   '<small>左下摇杆走路，三角撞人对方掉血被弹走<br>没人占的地盘待5秒归你，抢别人的待7秒<br>用能力减1滴血（医生球不减）· 仙人掌碰到掉血<br>到时间谁地盘多谁赢 · 右下大地图看地盘和每个人</small>';
   o.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{
     if(+el.dataset.i>=unlocked){say('🔒 赢3局解锁这个球');return;}
     selBall=el.dataset.b;showMenu(msg);});
-  o.querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{selTime=+el.dataset.t;showMenu(msg);});
+  o.querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{if(el.dataset.t==='0'){endless=true;}else{endless=false;selTime=+el.dataset.t;}showMenu(msg);});
   document.getElementById('startBtn').onclick=start;
 }
 function makePlayer(i,type,x,y){
@@ -85,7 +85,7 @@ function start(){
   const packs=[];for(let i=0;i<24;i++)packs.push({x:Math.random()*WORLD_W,y:Math.random()*WORLD_H});
   const players=[makePlayer(0,selBall,WORLD_W/2,WORLD_H/2)];
   for(let i=1;i<=30;i++)players.push(makePlayer(i,BALLS[i%9].id,Math.random()*WORLD_W,Math.random()*WORLD_H));
-  G={t:0,left:selTime*60,zones,cactus,packs,players,over:false};
+  G={t:0,left:endless?99999:selTime*60,zones,cactus,packs,players,over:false,peak:0};
   document.getElementById('abilityDesc').textContent=BALLS.find(b=>b.id===selBall).desc;
   say('抢地盘！待满5秒就是你的');
 }
@@ -97,7 +97,8 @@ function hurt(p,n,why){
   if(p.i===0)say('💔 掉血了！占地盘重新开始');
   if(p.hp<=0){p.dead=9999;
     G.zones.forEach(z=>{if(z.owner===p.i)z.owner=-1;});
-    if(p.i===0)say('💀 你被打没了，不能复活，地盘全丢');}
+    if(p.i===0){say('💀 你被打没了，不能复活，地盘全丢');
+      if(endless&&G&&!G.over){G.over=true;endlessEnd();}}}
 }
 function useAbility(p){
   if(p.cool>0||p.dead>0||p.stun>0)return;
@@ -186,8 +187,26 @@ function update(dt){
     }
     if(a.burn>0&&Math.hypot(a.x-b.x,a.y-b.y)<80)b.burn=Math.max(b.burn,4);
   }
-  const mine=G.zones.filter(z=>z.owner===0).length;
-  document.getElementById('info').textContent='⏰ '+Math.ceil(G.left)+'秒 · ❤️'+me.hp+' · 🚩地盘 '+mine+'块';
+  const mine=G.zones.filter(z=>z.owner===0).length;G.peak=Math.max(G.peak,mine);
+  document.getElementById('info').textContent=(endless?'♾️无尽':'⏰ '+Math.ceil(G.left)+'秒')+' · ❤️'+me.hp+' · 🚩地盘 '+mine+'块';
+}
+async function endlessEnd(){
+  const score=G.peak;
+  let rec={name:'',score:0};
+  try{rec=await (await fetch('/api/records?game=triangle-ball')).json();}catch(e){}
+  if(score>rec.score){
+    const o=document.getElementById('overlay');o.style.display='flex';
+    o.innerHTML='<h1>🎉 破纪录了！</h1><div style="font-size:22px;font-weight:900">死之前最多占了 '+score+' 块地盘</div>'+
+    '<div>以前的纪录是 '+rec.score+' 块'+(rec.name?' by '+rec.name:'')+'</div>'+
+    '<input id="recName" maxlength="12" placeholder="写你的名字" value="'+(localStorage.getItem('arcade2-record-name')||'')+'" style="padding:12px 18px;border-radius:999px;border:0;font-size:18px;text-align:center">'+
+    '<button class="big" id="recBtn">签名</button>';
+    document.getElementById('recBtn').onclick=async()=>{
+      const name=document.getElementById('recName').value.trim()||'无名';
+      localStorage.setItem('arcade2-record-name',name);
+      try{await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'triangle-ball',name,score})});}catch(e){}
+      showMenu('🏆 纪录 '+score+' 块 by '+name);
+    };
+  }else showMenu('💀 死了，最多占了 '+score+' 块，纪录是 '+rec.score+' 块'+(rec.name?' by '+rec.name:''));
 }
 function endGame(){
   G.over=true;
