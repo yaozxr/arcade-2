@@ -66,7 +66,15 @@ function showMenu(msg){
   '<div>玩几分钟？</div><div class="times">'+[1,2,3,4,5].map(m=>'<button data-t="'+m+'" class="'+(!endless&&m===selTime?'on':'')+'">'+m+'分钟</button>').join('')+'<button data-t="0" class="'+(endless?'on':'')+'">♾️无尽</button></div>'+
   '<div class="times"><button id="hotBtn" class="'+(hotFight?'on':'')+'">🔥热斗模式'+(hotFight?'：开':'：关')+'</button></div>'+
   '<button class="big" id="startBtn">开始抢地盘</button>'+
-  '<small>左下摇杆走路，三角撞人对方掉血被弹走<br>没人占的地盘待5秒归你，抢别人的待7秒<br>用能力减1滴血（医生球不减）· 仙人掌碰到掉血<br>到时间谁地盘多谁赢 · 右下大地图看地盘和每个人</small>';
+  '<small style="text-align:left;max-width:520px">'+
+  '🏁 <b>怎么赢</b>：选1到5分钟，到时间谁地盘多谁赢；无尽模式玩到死，看最多占几块，破纪录能签名<br>'+
+  '🚩 <b>占地盘</b>：没人占的待5秒归你，抢别人的待7秒；占的时候掉一格血，计时重新开始<br>'+
+  '🔺 <b>怎么攻击</b>：左下摇杆走路（键盘方向键也行），前面的三角戳中别人，对方掉1滴血还被弹飞<br>'+
+  '🔥 <b>热斗模式</b>：打别人一滴血，获得他的一片地；把他打死，他剩下的所有地全归你<br>'+
+  '❤️ <b>血量</b>：开局7滴血（大铁球10滴），血没了就死了，不能复活，地盘全丢；吃❤️回1滴<br>'+
+  '✨ <b>能力</b>：按右下能力按钮，用一次减1滴血（医生球不减），等6秒才能再用<br>'+
+  '⚽ <b>各种球</b>：火焰球烧着别人会传染；冰球冻住人；闪电球放电周围一圈动不了；大铁球血多撞得远跑得慢；磁铁球吸血包；影子球隐身三秒；弹簧球跳起来；医生球慢慢回血；魔法球控制别人走<br>'+
+  '🔓 赢3局解锁一个新球 · 右下大地图看地盘和每个人在哪</small>';
   o.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{
     if(+el.dataset.i>=unlocked){say('🔒 赢3局解锁这个球');return;}
     selBall=el.dataset.b;showMenu(msg);});
