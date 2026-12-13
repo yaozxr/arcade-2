@@ -65,7 +65,7 @@ function showMenu(msg){
   '</div><div id="ballDesc">'+BALLS.find(b=>b.id===selBall).desc+'</div>'+
   '<div>玩几分钟？</div><div class="times">'+[1,2,3,4,5].map(m=>'<button data-t="'+m+'" class="'+(m===selTime?'on':'')+'">'+m+'分钟</button>').join('')+'</div>'+
   '<button class="big" id="startBtn">开始抢地盘</button>'+
-  '<small>左下摇杆走路，三角撞人对方掉血被弹走<br>没人占的地盘待10秒归你，抢别人的待15秒<br>用能力减1滴血（医生球不减）· 仙人掌碰到掉血<br>到时间谁地盘多谁赢 · 右下大地图看地盘和每个人</small>';
+  '<small>左下摇杆走路，三角撞人对方掉血被弹走<br>没人占的地盘待5秒归你，抢别人的待7秒<br>用能力减1滴血（医生球不减）· 仙人掌碰到掉血<br>到时间谁地盘多谁赢 · 右下大地图看地盘和每个人</small>';
   o.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{
     if(+el.dataset.i>=unlocked){say('🔒 赢3局解锁这个球');return;}
     selBall=el.dataset.b;showMenu(msg);});
@@ -87,7 +87,7 @@ function start(){
   for(let i=1;i<=30;i++)players.push(makePlayer(i,BALLS[i%9].id,Math.random()*WORLD_W,Math.random()*WORLD_H));
   G={t:0,left:selTime*60,zones,cactus,packs,players,over:false};
   document.getElementById('abilityDesc').textContent=BALLS.find(b=>b.id===selBall).desc;
-  say('抢地盘！待满10秒就是你的');
+  say('抢地盘！待满5秒就是你的');
 }
 function zoneAt(x,y){return G.zones.find(z=>x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h);}
 function hurt(p,n,why){
@@ -164,7 +164,7 @@ function update(dt){
       if(z.owner!==p.i){
         if(p.capZone!==zi){p.capZone=zi;p.capT=0;}
         p.capT+=dt;
-        const need=z.owner===-1?10:15;
+        const need=z.owner===-1?5:7;
         if(p.i===0)say('🚩 占地盘中 '+Math.floor(p.capT)+' / '+need+' 秒，别离开！');
         if(p.capT>=need){z.owner=p.i;p.capT=0;if(p.i===0)say('🎉 这块地盘归你了！');}
       }else p.capT=0;
