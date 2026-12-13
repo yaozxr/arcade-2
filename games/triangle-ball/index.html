@@ -213,16 +213,16 @@ function endGame(){
 }
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  ctx.fillStyle='#2e7d32';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   if(!G)return;
   const me=G.players[0];
   const camX=Math.max(0,Math.min(WORLD_W-W,me.x-W/2));
   const camY=Math.max(0,Math.min(WORLD_H-H,me.y-H/2));
-  if(mapImg.complete)ctx.drawImage(mapImg,-camX,-camY,WORLD_W,WORLD_H);
+  // 黑色棋盘
   G.zones.forEach(z=>{
     if(z.owner>=0){ctx.fillStyle=G.players[z.owner].color+'55';
       ctx.fillRect(z.x-camX,z.y-camY,z.w,z.h);}
-    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=2;
+    ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=2;
     ctx.strokeRect(z.x-camX,z.y-camY,z.w,z.h);
   });
   ctx.font='28px sans-serif';ctx.textAlign='center';
@@ -255,7 +255,7 @@ function draw(){
   // 右下大地图
   const mw=Math.min(240,W*0.42),mh=mw*WORLD_H/WORLD_W,mx=W-mw-10,my=H-mh-118;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(mx-4,my-4,mw+8,mh+8);
-  if(mapImg.complete)ctx.drawImage(mapImg,mx,my,mw,mh);
+  ctx.fillStyle='#111';ctx.fillRect(mx,my,mw,mh);
   G.zones.forEach(z=>{if(z.owner>=0){ctx.fillStyle=G.players[z.owner].color+'88';
     ctx.fillRect(mx+z.x/WORLD_W*mw,my+z.y/WORLD_H*mh,z.w/WORLD_W*mw,z.h/WORLD_H*mh);}});
   G.players.forEach(p=>{if(p.dead>0)return;
