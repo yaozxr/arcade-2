@@ -421,7 +421,7 @@ function update(dt,t){
     if(Math.abs(p.x-L.x)<26&&Math.abs(p.y-L.y)<70&&p.mode==='drive'&&Math.abs(p.v)>60){
       if(lightState(L,t)==='red'&&!L.counted){
         L.counted=true;redRuns++;
-        lose('🚦 闯红灯了，输了！');
+        startChase('🚦 闯红灯了！警察来追你，甩掉他就不算输！');
       }
     }
     if(Math.abs(p.x-L.x)>120)L.counted=false;
@@ -431,7 +431,7 @@ function update(dt,t){
     pd.x+=Math.cos(pd.a)*pd.sp*dt;pd.y+=Math.sin(pd.a)*pd.sp*dt;pd.walk+=dt*8;
     if(pd.x<60||pd.x>WORLD_W-60||pd.y<60||pd.y>WORLD_H-60||inBuilding(pd.x,pd.y,6))pd.a+=Math.PI*rand(0.7,1.3);
     if(p.mode==='drive'&&p.fly<=0&&Math.hypot(p.x-pd.x,p.y-pd.y)<34&&Math.abs(p.v)>40){
-      lose('🚶 撞到行人了，输了！');
+      startChase('🚶 撞到行人了！警察来追你，甩掉他就不算输！');pd.x+=rand(-200,200);pd.y+=rand(-200,200);
     }
   });
   /* 警察追逐 */
