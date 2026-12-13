@@ -53,7 +53,7 @@ const BALLS=[
 const imgs={};BALLS.forEach(b=>{imgs[b.id]=new Image();imgs[b.id].src='img/'+b.id+'.png?v=2';});
 let wins=+localStorage.getItem('tbWins')||0;
 let unlocked=Math.min(9,1+Math.floor(wins/3));
-let selBall='fire',selTime=2,endless=false;
+let selBall='fire',selTime=2,endless=false,hotFight=false;
 const COLORS=['#ff5252','#40c4ff','#69f0ae','#ffd740','#e040fb','#ffab40','#64ffda','#b2ff59','#ff8a80','#82b1ff'];
 let G=null,joy={x:0,y:0};
 function say(t){document.getElementById('say').textContent=t;}
@@ -64,12 +64,14 @@ function showMenu(msg){
   BALLS.map((b,i)=>'<button class="ball'+(b.id===selBall?' on':'')+(i>=unlocked?' lock':'')+'" data-b="'+b.id+'" data-i="'+i+'"><img src="img/'+b.id+'.png?v=2"><br>'+(i>=unlocked?'🔒':'')+b.name+'</button>').join('')+
   '</div><div id="ballDesc">'+BALLS.find(b=>b.id===selBall).desc+'</div>'+
   '<div>玩几分钟？</div><div class="times">'+[1,2,3,4,5].map(m=>'<button data-t="'+m+'" class="'+(!endless&&m===selTime?'on':'')+'">'+m+'分钟</button>').join('')+'<button data-t="0" class="'+(endless?'on':'')+'">♾️无尽</button></div>'+
+  '<div class="times"><button id="hotBtn" class="'+(hotFight?'on':'')+'">🔥热斗模式'+(hotFight?'：开':'：关')+'</button></div>'+
   '<button class="big" id="startBtn">开始抢地盘</button>'+
   '<small>左下摇杆走路，三角撞人对方掉血被弹走<br>没人占的地盘待5秒归你，抢别人的待7秒<br>用能力减1滴血（医生球不减）· 仙人掌碰到掉血<br>到时间谁地盘多谁赢 · 右下大地图看地盘和每个人</small>';
   o.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{
     if(+el.dataset.i>=unlocked){say('🔒 赢3局解锁这个球');return;}
     selBall=el.dataset.b;showMenu(msg);});
   o.querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{if(el.dataset.t==='0'){endless=true;}else{endless=false;selTime=+el.dataset.t;}showMenu(msg);});
+  document.getElementById('hotBtn').onclick=()=>{hotFight=!hotFight;showMenu(msg);};
   document.getElementById('startBtn').onclick=start;
 }
 function makePlayer(i,type,x,y){
@@ -90,13 +92,16 @@ function start(){
   say('抢地盘！待满5秒就是你的');
 }
 function zoneAt(x,y){return G.zones.find(z=>x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h);}
-function hurt(p,n,why){
+function hurt(p,n,why,attacker){
   if(p.dead>0)return;
   p.hp-=n;
   p.capT=0;
   if(p.i===0)say('💔 掉血了！占地盘重新开始');
   if(p.hp<=0){p.dead=9999;
-    G.zones.forEach(z=>{if(z.owner===p.i)z.owner=-1;});
+    if(hotFight&&attacker&&attacker!==p){
+      G.zones.forEach(z=>{if(z.owner===p.i)z.owner=attacker.i;});
+      if(attacker.i===0)say('🔥 打死了！他的地盘全归你了');
+    }else G.zones.forEach(z=>{if(z.owner===p.i)z.owner=-1;});
     if(p.i===0){say('💀 你被打没了，不能复活，地盘全丢');
       if(endless&&G&&!G.over){G.over=true;endlessEnd();}}}
 }
@@ -181,7 +186,13 @@ function update(dt){
     if(Math.hypot(tx-b.x,ty-b.y)<44&&Math.hypot(a.vx,a.vy)>120&&(!a.hitT||G.t-a.hitT>1)){
       a.hitT=G.t;
       b.vx+=Math.cos(a.a)*950;b.vy+=Math.sin(a.a)*950;
-      if(a.type!=='doctor')hurt(b,1,'被三角撞到');
+      if(a.type!=='doctor'){
+        hurt(b,1,'被三角撞到',a);
+        if(hotFight&&b.dead<=0){
+          const z=G.zones.find(z=>z.owner===b.i);
+          if(z){z.owner=a.i;if(a.i===0)say('🔥 打掉一血，获得他一片地！');}
+        }
+      }
       if(a.type==='fire')b.burn=5;
       if(a.i===0)say('💥 撞到了！');
     }
