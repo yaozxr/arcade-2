@@ -531,8 +531,8 @@ function usePart(onlyId){
   var p=player;
   var now=performance.now()/1000;
   var want=onlyId||['booster','spring','cannon','arm'].filter(function(id){return hasPart(id)&&!p.broken[id];})[0];
-  if(want==='spring'&&partCool.springUsed){
-    tip('🌀 弹簧一局只能用一次，已经用过了');
+  if(want==='spring'&&(partCool.springUsed||0)>=3){
+    tip('🌀 弹簧一局只能用三次，已经用完了');
     return;
   }
   if(want&&partCool[want]&&now-partCool[want]<10){
@@ -540,7 +540,7 @@ function usePart(onlyId){
     return;
   }
   if(want)partCool[want]=now;
-  if(want==='spring')partCool.springUsed=true;
+  if(want==='spring')partCool.springUsed=(partCool.springUsed||0)+1;
   if((!onlyId||onlyId==='booster')&&hasPart('booster')&&!p.broken.booster){
     var slot=slotOf('booster');
     if(slot==='bottom'){p.fly=2.2;tip('🚀 飞起来了！只能飞一小段');}
