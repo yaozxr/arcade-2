@@ -52,15 +52,14 @@ const carImg=new Image();carImg.src='img/car.png?v=1';
 // 每人一条自己的窄赛道，拐弯抹角
 const LANES=5,FINISH=3000;
 function laneCenter(lane,d){
-  const base=0.12+lane*0.19;
-  return base+Math.sin(d*0.013+lane*2.1)*0.052+Math.sin(d*0.034+lane*5.3)*0.028;
+  return 0.5+Math.sin(d*0.010)*0.16+Math.sin(d*0.027)*0.07;
 }
-function laneWidth(d){return Math.max(0.042,0.066-d*0.000007);}
+function laneWidth(d){return Math.max(0.20,0.30-d*0.00003);}
 function springAt(lane,d){return false;}
 let G=null;
 function newGame(){
   G={running:false,over:false,t:0,dist:0,x:laneCenter(2,0),vx:0,vy:0,air:0,msg:'',msgT:0,
-     ais:[0,1,3,4].map(lane=>({lane,dist:0,x:laneCenter(lane,0),speed:16.5+lane*0.9,alive:true,
+     ais:[0,1,3,4].map(lane=>({lane,dist:lane*4,x:laneCenter(lane,0)+(lane-2)*0.05,speed:16.5+lane*0.9,alive:true,
        color:['#ff5050','#50dc78',null,'#ffc83c','#c95cff'][lane]}))};
 }
 function say(m){G.msg=m;G.msgT=2;}
@@ -81,8 +80,18 @@ function step(dt){
   G.ais.forEach(ai=>{
     if(!ai.alive)return;
     ai.dist+=ai.speed*dt*(1+Math.sin(G.t*0.7+ai.lane)*0.08);
-    ai.x=laneCenter(ai.lane,ai.dist)+Math.sin(G.t*1.3+ai.lane*3)*0.012;
-    if(ai.dist>500&&Math.random()<dt*0.004)ai.alive=false;
+    const ac=laneCenter(ai.lane,ai.dist);
+    ai.x+=(ac+Math.sin(G.t*0.9+ai.lane*3)*0.07-ai.x)*dt*1.4;
+    if(Math.abs(ai.x-ac)>laneWidth(ai.dist)/2)ai.alive=false;
+  });
+  G.ais.forEach(ai=>{
+    if(!ai.alive)return;
+    if(Math.abs(ai.dist-G.dist)<7&&Math.abs(ai.x-G.x)<0.045){
+      const dir=ai.x>=G.x?1:-1;
+      ai.x+=dir*0.10;
+      ai.dist-=2;
+      say('💥撞退了！');
+    }
   });
   document.getElementById('dist').textContent='🏁 '+Math.floor(G.dist)+' 米';
   if(G.dist>=FINISH)endGame(true,'跑到终点了！');
@@ -139,7 +148,7 @@ function draw(t){
   const carY=H*0.72,scale=H/150;
   const laneCols=['#8a4a4a','#4a8a5a','#4a4a55','#8a7a3a','#6a4a8a'];
   // 五条赛道
-  for(let lane=0;lane<LANES;lane++){
+  for(let lane=2;lane<3;lane++){
     for(let dd=150;dd>=-40;dd-=5){
       const d=G.dist+dd;
       if(d<0||d>FINISH+40)continue;
@@ -181,7 +190,7 @@ function draw(t){
   ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='left';
   ctx.fillText('🗺️大地图',mx+8,my+16);
-  for(let lane=0;lane<LANES;lane++){
+  for(let lane=2;lane<3;lane++){
     ctx.strokeStyle=laneCols[lane]==='#4a4a55'?'#ffd24d':'rgba(255,255,255,.5)';
     ctx.lineWidth=lane===2?3:2;
     ctx.beginPath();
@@ -210,9 +219,9 @@ function draw(t){
     ctx.fillStyle='rgba(0,0,0,.5)';
     ctx.beginPath();ctx.roundRect(W/2-240,H*0.3,480,92,16);ctx.fill();
     ctx.fillStyle='#fff';ctx.font='bold 19px sans-serif';ctx.textAlign='center';
-    ctx.fillText('每人一条窄赛道，掉下去就输！',W/2,H*0.3+36);
+    ctx.fillText('所有人一条赛道，掉下去就输！',W/2,H*0.3+36);
     ctx.font='16px sans-serif';
-    ctx.fillText('左下摇杆自己开车 · 往上推前进 · 右下大地图看大家',W/2,H*0.3+66);
+    ctx.fillText('左下摇杆自己开车 · 往上推前进 · 撞别人把他撞退 · 右下大地图',W/2,H*0.3+66);
   }
   requestAnimationFrame(draw);
 }
