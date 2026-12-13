@@ -666,12 +666,18 @@
   }, 1000);
   // 格子按游玩次数排：TOP1 最大，TOP2 第二大，TOP3 第三大
   fetch('/api/plays').then(function(r){return r.json();}).then(function(d){
-    var n = (d.counts && d.counts['castle-card']) || 0;
-    document.getElementById('plays-castle-card').textContent = 'TOP1 · 玩过 ' + n + ' 次';
-    var n3 = (d.counts && d.counts['space-fleet']) || 0;
-    document.getElementById('plays-space-fleet').textContent = 'TOP3 · 玩过 ' + n3 + ' 次';
-    var n4 = (d.counts && d.counts['brick-4p']) || 0;
-    document.getElementById('plays-brick-4p').textContent = 'TOP4 · 玩过 ' + n4 + ' 次';
+    var counts = d.counts || {};
+    var games = ['castle-card','city-race','space-fleet','brick-4p','triangle-ball'];
+    var slots = ['t1','t2','t3','t4','t6'];
+    games.sort(function(a,b){ return (counts[b]||0) - (counts[a]||0); });
+    games.forEach(function(id, i){
+      var el = document.getElementById('plays-' + id);
+      if (!el) return;
+      el.textContent = 'TOP' + (i+1) + ' · 玩过 ' + (counts[id]||0) + ' 次';
+      var tile = el.closest('.tile');
+      slots.forEach(function(t){ tile.classList.remove(t); });
+      tile.classList.add(slots[i]);
+    });
    }).catch(function(){});
 </script>
 <script>
