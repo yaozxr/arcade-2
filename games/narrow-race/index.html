@@ -23,7 +23,7 @@
 <div id="bar">
   <a href="/">← 回街机厅</a>
   <span id="dist">🏁 0 米</span>
-  <span id="rank">名次 1/5</span>
+  <span id="rank">到终点才排名</span>
   <button id="startBtn">开始</button>
   <button onclick="location.reload()">重开</button>
 </div>
@@ -81,9 +81,7 @@ function step(dt){
     ai.x=laneCenter(ai.lane,ai.dist)+Math.sin(G.t*1.3+ai.lane*3)*0.012;
     if(ai.dist>500&&Math.random()<dt*0.01)ai.alive=false;
   });
-  const rank=1+G.ais.filter(a=>a.alive&&a.dist>G.dist).length;
   document.getElementById('dist').textContent='🏁 '+Math.floor(G.dist)+' 米';
-  document.getElementById('rank').textContent='名次 '+rank+'/'+(1+G.ais.filter(a=>a.alive).length);
   if(G.dist>=FINISH)endGame(true,'跑到终点了！');
 }
 function endGame(win,why){
