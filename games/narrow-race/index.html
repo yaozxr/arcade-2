@@ -44,9 +44,9 @@ const carImg=new Image();carImg.src='img/car.png?v=1';
 const LANES=5,FINISH=3000;
 function laneCenter(lane,d){
   const base=0.12+lane*0.19;
-  return base+Math.sin(d*0.008+lane*2.1)*0.045+Math.sin(d*0.021+lane*5.3)*0.022;
+  return base+Math.sin(d*0.013+lane*2.1)*0.052+Math.sin(d*0.034+lane*5.3)*0.028;
 }
-function laneWidth(d){return Math.max(0.055,0.085-d*0.000008);}
+function laneWidth(d){return Math.max(0.042,0.066-d*0.000007);}
 function springAt(lane,d){
   const i=Math.floor(d/300);
   return i>0&&((i*7+lane*3)%5===0)&&Math.abs(d-(i*300+150))<14;
@@ -54,7 +54,7 @@ function springAt(lane,d){
 let G=null;
 function newGame(){
   G={running:false,over:false,t:0,dist:0,x:laneCenter(2,0),vx:0,vy:0,air:0,msg:'',msgT:0,
-     ais:[0,1,3,4].map(lane=>({lane,dist:0,x:laneCenter(lane,0),speed:12.5+lane*0.7,alive:true,
+     ais:[0,1,3,4].map(lane=>({lane,dist:0,x:laneCenter(lane,0),speed:16.5+lane*0.9,alive:true,
        color:['#ff5050','#50dc78',null,'#ffc83c','#c95cff'][lane]}))};
 }
 function say(m){G.msg=m;G.msgT=2;}
@@ -63,7 +63,7 @@ function step(dt){
   G.t+=dt;
   if(G.msgT>0)G.msgT-=dt;
   // 摇杆控制：上下左右都自己控制，不自己动
-  G.x+=joy.x*dt*0.42;
+  G.x+=joy.x*dt*0.20;
   const spd=joy.y*26; // 往上推前进
   if(spd>0||G.air>0)G.dist+=Math.max(0,spd)*dt*(G.air>0?1.8:1);
   G.x=Math.max(0.02,Math.min(0.98,G.x));
@@ -79,7 +79,7 @@ function step(dt){
     if(!ai.alive)return;
     ai.dist+=ai.speed*dt*(1+Math.sin(G.t*0.7+ai.lane)*0.08);
     ai.x=laneCenter(ai.lane,ai.dist)+Math.sin(G.t*1.3+ai.lane*3)*0.012;
-    if(ai.dist>500&&Math.random()<dt*0.01)ai.alive=false;
+    if(ai.dist>500&&Math.random()<dt*0.004)ai.alive=false;
   });
   document.getElementById('dist').textContent='🏁 '+Math.floor(G.dist)+' 米';
   if(G.dist>=FINISH)endGame(true,'跑到终点了！');
