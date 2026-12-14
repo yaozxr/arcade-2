@@ -70,7 +70,7 @@ for(var i=0;i<14;i++){
 }
 var START={x:80,y:2450}, FINISH={x:7350,y:2450};
 var lights=[];
-for(var li=0;li<14;li++) lights.push({x:490+li*490,y:2450,ph:li*1.7});
+for(var lx=1;lx<15;lx++)for(var ly=1;ly<9;ly++) lights.push({x:lx*490,y:ly*490,ph:(lx*3+ly*1.7)%7});
 var bikes=[];
 for(var bi=0;bi<16;bi++) bikes.push({x:500+bi*450,y:2365,taken:false});
 var peds=[];
@@ -528,7 +528,7 @@ function win(rank,sec){
 }
 
 /* ---------- 用零件 / 上下车 ---------- */
-var springCool=0;
+var springCool=0,boostCool=0;
 function usePart(onlyId){
   if(!playing||player.mode!=='drive')return;
   var p=player;
@@ -539,10 +539,13 @@ function usePart(onlyId){
     springCool=nowS;
   }
   if((!onlyId||onlyId==='booster')&&hasPart('booster')&&!p.broken.booster){
+    var nowB=performance.now()/1000;
+    if(nowB-boostCool<10){tip('🚀 推进器还要等 '+Math.ceil(10-(nowB-boostCool))+' 秒');return;}
+    boostCool=nowB;
     var slot=slotOf('booster');
-    if(slot==='bottom'){p.fly=2.2;tip('🚀 飞起来了！只能飞一小段');}
+    if(slot==='bottom'){p.fly=3;tip('🚀 飞起来了！飞3秒');}
     else if(slot==='front'){p.v*=0.2;tip('🛑 推进器刹车！');}
-    else{p.boost=1.6;tip('🚀 推进器加速！');}
+    else{p.boost=3;tip('🚀 推进器加速3秒！');}
   }else if((!onlyId||onlyId==='spring')&&hasPart('spring')&&!p.broken.spring){
     var s2=slotOf('spring');
     if(s2==='bottom'){p.fly=1.4;p.v+=180;tip('🌀 弹簧弹飞！');}
