@@ -164,6 +164,7 @@ function update(dt){
   if(!G||G.over)return;
   G.t+=dt;G.left-=dt;
   if(G.left<=0){endGame();return;}
+  if(!endless&&G.players.every(p=>p.i===0||p.dead>0)&&G.players[0].dead<=0){say('🎉 别人全死光了，你赢啦！');endGame();return;}
   const me=G.players[0];
   G.players.forEach(p=>{
     if(p.dead>0)return;
