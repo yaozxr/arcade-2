@@ -2534,6 +2534,7 @@ async function attackWall(p, w){
     buildBoard(); refreshPieces();
   }
 }
+setInterval(function(){ if(state&&state.pieces&&state.pieces.length) checkWin(); },500);
 function checkWin(){
   if (state.over) return;
   var blueAlive = state.pieces.some(function(p){ return p.side==='blue'; });
